@@ -3,7 +3,7 @@ import { getEventBySlug, isEventOpen } from "@/lib/events";
 import { getSingleFaceDescriptor, FaceDetectionError } from "@/lib/face-recognition";
 import { registerGuestAndMatch } from "@/lib/guests";
 
-export const maxDuration = 30;
+export const maxDuration = 120;
 
 export async function POST(
   req: NextRequest,
