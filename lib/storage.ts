@@ -1,0 +1,75 @@
+import { supabaseAdmin, STORAGE_BUCKET } from "./supabase-admin";
+
+/**
+ * Chemins de stockage, regroupés par événement pour que la suppression
+ * d'un événement (fermeture à J+30) puisse vider tout son dossier d'un coup.
+ */
+export function storagePaths(eventId: string, photoId: string) {
+  return {
+    original: `original/${eventId}/${photoId}.jpg`,
+    preview: `preview/${eventId}/${photoId}.webp`,
+    thumb: `thumb/${eventId}/${photoId}.webp`,
+  };
+}
+
+export async function uploadToStorage(path: string, buffer: Buffer, contentType: string) {
+  const { error } = await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .upload(path, buffer, { contentType, upsert: true });
+
+  if (error) {
+    throw new Error(`Échec de l'upload Storage (${path}) : ${error.message}`);
+  }
+}
+
+export async function downloadFromStorage(path: string): Promise<Buffer> {
+  const { data, error } = await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .download(path);
+
+  if (error || !data) {
+    throw new Error(`Échec du téléchargement Storage (${path}) : ${error?.message}`);
+  }
+
+  return Buffer.from(await data.arrayBuffer());
+}
+
+export function getPublicUrl(path: string): string {
+  const { data } = supabaseAdmin.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+/**
+ * URL signée temporaire pour le téléchargement de l'original (pas d'accès
+ * public permanent aux originaux haute définition).
+ */
+export async function getSignedUrl(path: string, expiresInSeconds = 300): Promise<string> {
+  const { data, error } = await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .createSignedUrl(path, expiresInSeconds);
+
+  if (error || !data) {
+    throw new Error(`Échec de la signature d'URL (${path}) : ${error?.message}`);
+  }
+
+  return data.signedUrl;
+}
+
+/** Supprime tous les fichiers d'un événement (appelé avant la suppression SQL à J+30). */
+export async function deleteEventFolder(eventId: string) {
+  for (const prefix of ["original", "preview", "thumb"]) {
+    const folder = `${prefix}/${eventId}`;
+    const { data: files } = await supabaseAdmin.storage.from(STORAGE_BUCKET).list(folder);
+    if (files && files.length > 0) {
+      const paths = files.map((f) => `${folder}/${f.name}`);
+      await supabaseAdmin.storage.from(STORAGE_BUCKET).remove(paths);
+    }
+  }
+}
+
+export async function deletePhotoFiles(eventId: string, photoId: string) {
+  const paths = storagePaths(eventId, photoId);
+  await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .remove([paths.original, paths.preview, paths.thumb]);
+}

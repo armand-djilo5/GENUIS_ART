@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-guest-bg: #ffffff;
+  --color-admin-bg: #f1f4f8;
+  --color-surface: #ffffff;
+  --color-card-alt: #f7f7f7;
+  --color-page-alt: #f1f4f8;
+  --color-ink: #1a1a1a;
+  --color-muted: #5c5c5c;
+  --color-border: #e2e2e2;
+  --color-accent: #14418f;
+  --color-accent-dark: #0a2b66;
+  --color-accent-light: #e8ecf4;
+  --color-success: #1e7e4f;
+  --color-error: #c0392b;
+  --font-sans: var(--font-general-sans);
+  --radius-card: 8px;
+  --shadow-quiet: 0 1px 3px rgb(0 0 0 / 8%);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-family: var(--font-general-sans), sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: #e8ecf4;
+}
+
+@layer components {
+  .surface-card {
+    border: 1px solid #e2e2e2;
+    border-radius: 8px;
+    background: #ffffff;
+  }
+
+  .button-primary {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid #14418f;
+    border-radius: 6px;
+    background: #14418f;
+    padding: 0 16px;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  }
+
+  .button-primary:hover:not(:disabled) {
+    border-color: #0a2b66;
+    background: #0a2b66;
+  }
+
+  .button-primary:disabled {
+    opacity: 0.55;
+  }
+
+  .button-primary-guest {
+    border-radius: 6px;
+    padding-inline: 24px;
+  }
+
+  .button-secondary {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1.5px solid #14418f;
+    border-radius: 6px;
+    background: #ffffff;
+    padding: 0 16px;
+    color: #14418f;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+
+  .button-secondary:hover:not(:disabled) {
+    border-color: #0a2b66;
+    background: #e8ecf4;
+    color: #0a2b66;
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #1a1a1a;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .input-control {
+    min-height: 48px;
+    width: 100%;
+    border: 1px solid #e2e2e2;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 12px 16px;
+    color: #1a1a1a;
+    font-size: 16px;
+    line-height: 24px;
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .input-control:focus {
+    border-color: #14418f;
+    box-shadow: 0 0 0 3px #e8ecf4;
+  }
+
+  .input-control::placeholder {
+    color: #5c5c5c;
+  }
+}
