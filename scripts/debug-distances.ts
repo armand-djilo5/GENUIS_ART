@@ -1,6 +1,5 @@
 import { config } from "dotenv";
 import { readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { euclideanDistance, getSingleFaceDescriptor } from "../lib/face-recognition";
 
@@ -135,7 +134,7 @@ async function main() {
     );
   }
 
-  const reportPath = path.join(tmpdir(), `geniusart-distances-${Date.now()}.html`);
+  const reportPath = path.join(process.cwd(), ".geniusart-debug-distances.html");
   const html = `<!doctype html>
 <html lang="fr">
 <head>

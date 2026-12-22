@@ -92,11 +92,11 @@ photo de l'événement, sans envoyer ni enregistrer le fichier selfie. Comparez
 les distances des vrais résultats et des faux résultats avant de modifier
 `FACE_MATCH_THRESHOLD`. Les migrations utilisent `vector_l2_ops` et l'opérateur
 `<->` : ici, la métrique est euclidienne, pas cosinus.
-Il crée aussi dans le dossier temporaire du système une planche HTML des 50
-photos les plus proches (ou moins si l'événement en contient moins), avec des
-liens temporaires vers les vignettes, valides une heure. Ouvrez le chemin
-affiché par le script dans votre navigateur pour associer les distances aux
-photos.
+Il crée aussi à la racine du projet une planche HTML des 50 photos les plus
+proches (ou moins si l'événement en contient moins), avec des liens temporaires
+vers les vignettes, valides une heure. Ouvrez le chemin affiché par le script
+dans votre navigateur pour associer les distances aux photos. Ce fichier est
+ignoré par Git.
 
 ## 6. Fermeture automatique des événements (J+30)
 
