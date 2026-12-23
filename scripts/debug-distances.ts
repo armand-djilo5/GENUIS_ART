@@ -40,10 +40,10 @@ function escapeHtml(value: string): string {
 }
 
 async function main() {
-  const [, , eventSlug, imagePath] = process.argv;
-  if (!eventSlug || !imagePath) {
+  const [, , eventSlug, ...imagePaths] = process.argv;
+  if (!eventSlug || imagePaths.length < 2 || imagePaths.length > 3) {
     console.error(
-      "Usage : npx tsx scripts/debug-distances.ts <slug_evenement> <selfie.jpg>"
+      "Usage : npx tsx scripts/debug-distances.ts <slug_evenement> <selfie1.jpg> <selfie2.jpg> [selfie3.jpg]"
     );
     process.exitCode = 1;
     return;
@@ -63,8 +63,13 @@ async function main() {
   if (eventError) throw new Error(`Échec de la lecture de l'événement : ${eventError.message}`);
   if (!event) throw new Error(`Événement introuvable : ${eventSlug}`);
 
-  const selfie = await readFile(path.resolve(imagePath));
-  const { embedding: selfieEmbedding } = await getSingleFaceDescriptor(selfie);
+  const selfieEmbeddings: number[][] = [];
+  for (const imagePath of imagePaths) {
+    const selfie = await readFile(path.resolve(imagePath));
+    const { embedding } = await getSingleFaceDescriptor(selfie);
+    selfieEmbeddings.push(embedding);
+  }
+
   const bestDistanceByPhoto = new Map<string, number>();
 
   for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -81,14 +86,14 @@ async function main() {
         throw new Error("Une empreinte faciale ne contient pas d'identifiant de photo valide.");
       }
 
-      const distance = euclideanDistance(
-        selfieEmbedding,
-        parseEmbedding(face.embedding)
-      );
-      const previousDistance = bestDistanceByPhoto.get(face.photo_id);
+      const photoEmbedding = parseEmbedding(face.embedding);
+      for (const selfieEmbedding of selfieEmbeddings) {
+        const distance = euclideanDistance(selfieEmbedding, photoEmbedding);
+        const previousDistance = bestDistanceByPhoto.get(face.photo_id);
 
-      if (previousDistance === undefined || distance < previousDistance) {
-        bestDistanceByPhoto.set(face.photo_id, distance);
+        if (previousDistance === undefined || distance < previousDistance) {
+          bestDistanceByPhoto.set(face.photo_id, distance);
+        }
       }
     }
 

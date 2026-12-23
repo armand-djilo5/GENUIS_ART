@@ -80,18 +80,20 @@ Les poids de `face-api.js` (~12 Mo) sont déjà inclus dans
 rester accessibles au serveur au chemin `models/face-api/` (lu via
 `loadFromDisk`, donc pas besoin de les committer dans un bucket).
 
-Pour calibrer le seuil avec un selfie local d'une personne dont vous pouvez
-identifier les photos, lancez :
+Pour calibrer le seuil avec les deux ou trois prises d'une personne dont vous
+pouvez identifier les photos, lancez :
 
 ```bash
-npm run debug-distances -- <slug-evenement> ./selfie-test.jpg
+npm run debug-distances -- <slug-evenement> ./selfie-1.jpg ./selfie-2.jpg [./selfie-3.jpg]
 ```
 
-Le script calcule la distance euclidienne minimale entre le selfie et chaque
-photo de l'événement, sans envoyer ni enregistrer le fichier selfie. Comparez
-les distances des vrais résultats et des faux résultats avant de modifier
-`FACE_MATCH_THRESHOLD`. Les migrations utilisent `vector_l2_ops` et l'opérateur
-`<->` : ici, la métrique est euclidienne, pas cosinus.
+Le script calcule, pour chaque photo, la distance euclidienne minimale sur
+l'ensemble des prises, comme le parcours invité en production. Les fichiers
+selfie sont lus localement; le script ne les envoie ni ne les enregistre.
+Comparez les distances des vrais résultats et des faux résultats avant de
+modifier `FACE_MATCH_THRESHOLD`. Les migrations utilisent `vector_l2_ops` et
+l'opérateur `<->` : ici, la métrique est euclidienne, pas cosinus. Le script
+accepte deux ou trois captures.
 Il crée aussi à la racine du projet une planche HTML des 50 photos les plus
 proches (ou moins si l'événement en contient moins), avec des liens temporaires
 vers les vignettes, valides une heure. Ouvrez le chemin affiché par le script
