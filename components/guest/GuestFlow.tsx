@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { SelfieCapture } from "./SelfieCapture";
 import { PhotoResults } from "./PhotoResults";
 import { getStoredGuestToken, storeGuestToken, clearStoredGuestToken } from "@/lib/guest-token-client";
@@ -179,6 +180,12 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
             >
               Actualiser
             </button>
+            <Link
+              href={`/e/${eventSlug}/gallery`}
+              className="button-secondary mt-3"
+            >
+              Parcourir toutes les photos
+            </Link>
           </section>
         )}
 
@@ -193,13 +200,21 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
               jusqu&apos;à la fermeture de l&apos;événement, puis supprimée. Le selfie lui-même
               n&apos;est jamais conservé.
             </p>
-            <button
-              type="button"
-              onClick={() => setStep("capture")}
-              className="button-primary button-primary-guest mt-6"
-            >
-              Prendre mon selfie
-            </button>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setStep("capture")}
+                className="button-primary button-primary-guest"
+              >
+                Retrouver mes photos avec un selfie
+              </button>
+              <Link
+                href={`/e/${eventSlug}/gallery`}
+                className="button-secondary"
+              >
+                Parcourir toutes les photos
+              </Link>
+            </div>
           </section>
         )}
 

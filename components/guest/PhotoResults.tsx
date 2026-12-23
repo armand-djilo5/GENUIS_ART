@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Download, Share2 } from "lucide-react";
 import { saveAllToDevice, fetchAndSave, fetchAndShare } from "@/lib/save-to-device";
 import type { GuestPhotoResult } from "@/lib/guests";
@@ -126,13 +127,14 @@ export function PhotoResults({
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onRetry}
-        className="button-secondary mb-4"
-      >
-        Refaire mon selfie
-      </button>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <button type="button" onClick={onRetry} className="button-secondary">
+          Refaire mon selfie
+        </button>
+        <Link href={`/e/${eventSlug}/gallery`} className="button-secondary">
+          Parcourir toutes les photos
+        </Link>
+      </div>
 
       {actionMessage && (
         <p
