@@ -10,8 +10,51 @@ interface UploadZoneProps {
 
 interface FileStatus {
   file: File;
-  status: "pending" | "uploading" | "done" | "error";
+  status: "pending" | "uploading" | "processing" | "done" | "error";
+  uploadPercent?: number;
   error?: string;
+}
+
+function uploadFile(
+  url: string,
+  formData: FormData,
+  onProgress: (percent: number) => void,
+  onProcessing: () => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    });
+    xhr.upload.addEventListener("load", onProcessing);
+    xhr.addEventListener("error", () => reject(new Error("Échec du transfert réseau.")));
+    xhr.addEventListener("abort", () => reject(new Error("Transfert annulé.")));
+    xhr.addEventListener("load", () => {
+      let response: { error?: unknown } = {};
+      try {
+        const parsed: unknown = JSON.parse(xhr.responseText);
+        if (typeof parsed === "object" && parsed !== null) {
+          response = parsed as { error?: unknown };
+        }
+      } catch {
+        response = {};
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(
+          new Error(
+            typeof response.error === "string" ? response.error : "Échec de l'import."
+          )
+        );
+        return;
+      }
+      resolve();
+    });
+    xhr.send(formData);
+  });
 }
 
 /**
@@ -33,20 +76,28 @@ export function UploadZone({ eventSlug, onUploaded }: UploadZoneProps) {
   }, []);
 
   async function uploadOne(index: number, item: FileStatus) {
-    setQueue((prev) => prev.map((q, i) => (i === index ? { ...q, status: "uploading" } : q)));
+    setQueue((prev) =>
+      prev.map((q, i) =>
+        i === index ? { ...q, status: "uploading", uploadPercent: 0, error: undefined } : q
+      )
+    );
 
     const formData = new FormData();
     formData.append("file", item.file);
 
     try {
-      const res = await fetch(`/api/admin/events/${eventSlug}/photos`, {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? "Échec de l'import.");
-      }
+      await uploadFile(
+        `/api/admin/events/${eventSlug}/photos`,
+        formData,
+        (uploadPercent) =>
+          setQueue((prev) =>
+            prev.map((q, i) => (i === index ? { ...q, uploadPercent } : q))
+          ),
+        () =>
+          setQueue((prev) =>
+            prev.map((q, i) => (i === index ? { ...q, status: "processing" } : q))
+          )
+      );
       setQueue((prev) => prev.map((q, i) => (i === index ? { ...q, status: "done" } : q)));
     } catch (e) {
       setQueue((prev) =>
@@ -72,6 +123,16 @@ export function UploadZone({ eventSlug, onUploaded }: UploadZoneProps) {
 
   const pendingCount = queue.filter((q) => q.status === "pending" || q.status === "error").length;
   const doneCount = queue.filter((q) => q.status === "done").length;
+  const uploadingItem = queue.find((q) => q.status === "uploading");
+  const processingCount = queue.filter((q) => q.status === "processing").length;
+  const progressPercent =
+    queue.length === 0
+      ? 0
+      : Math.round(
+          ((doneCount + (uploadingItem ? (uploadingItem.uploadPercent ?? 0) / 100 : 0)) /
+            queue.length) *
+            100
+        );
 
   return (
     <div className="surface-card space-y-4 p-4 sm:p-6">
@@ -128,14 +189,25 @@ export function UploadZone({ eventSlug, onUploaded }: UploadZoneProps) {
               {running ? "Import en cours…" : `Importer (${pendingCount})`}
             </button>
           </div>
+          {uploadingItem && (
+            <p className="text-[14px] leading-5 text-muted" role="status" aria-live="polite">
+              Envoi réseau de {uploadingItem.file.name} : {uploadingItem.uploadPercent ?? 0} %
+            </p>
+          )}
+          {processingCount > 0 && (
+            <p className="text-[14px] leading-5 text-muted" role="status" aria-live="polite">
+              Analyse des visages en cours pour {processingCount} photo
+              {processingCount > 1 ? "s" : ""}…
+            </p>
+          )}
           <div
             className="h-1 w-full overflow-hidden rounded-sm bg-page-alt"
             role="progressbar"
             aria-valuemin={0}
-            aria-valuemax={queue.length}
-            aria-valuenow={doneCount}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
           >
-            <div className="h-full bg-accent transition-all" style={{ width: `${(doneCount / queue.length) * 100}%` }} />
+            <div className="h-full bg-accent transition-all" style={{ width: `${progressPercent}%` }} />
           </div>
           {queue.some((q) => q.status === "error") && (
             <div className="space-y-2 text-[14px] leading-5 text-error">

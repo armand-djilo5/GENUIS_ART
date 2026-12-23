@@ -1,5 +1,7 @@
 import { supabaseAdmin, STORAGE_BUCKET } from "./supabase-admin";
 
+const EVENT_COVERS_BUCKET = "event-covers";
+
 /**
  * Chemins de stockage, regroupés par événement pour que la suppression
  * d'un événement (fermeture à J+30) puisse vider tout son dossier d'un coup.
@@ -10,6 +12,33 @@ export function storagePaths(eventId: string, photoId: string) {
     preview: `preview/${eventId}/${photoId}.webp`,
     thumb: `thumb/${eventId}/${photoId}.webp`,
   };
+}
+
+function eventCoverPath(eventId: string): string {
+  return `cover/${eventId}.webp`;
+}
+
+export async function uploadEventCover(eventId: string, buffer: Buffer): Promise<string> {
+  const path = eventCoverPath(eventId);
+  const { error } = await supabaseAdmin.storage
+    .from(EVENT_COVERS_BUCKET)
+    .upload(path, buffer, { contentType: "image/webp", upsert: true });
+
+  if (error) {
+    throw new Error(`Échec de l'upload de la couverture : ${error.message}`);
+  }
+
+  return supabaseAdmin.storage.from(EVENT_COVERS_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+export async function deleteEventCover(eventId: string): Promise<void> {
+  const { error } = await supabaseAdmin.storage
+    .from(EVENT_COVERS_BUCKET)
+    .remove([eventCoverPath(eventId)]);
+
+  if (error) {
+    throw new Error(`Échec de la suppression de la couverture : ${error.message}`);
+  }
 }
 
 export async function uploadToStorage(path: string, buffer: Buffer, contentType: string) {
@@ -65,6 +94,7 @@ export async function deleteEventFolder(eventId: string) {
       await supabaseAdmin.storage.from(STORAGE_BUCKET).remove(paths);
     }
   }
+  await deleteEventCover(eventId);
 }
 
 export async function deletePhotoFiles(eventId: string, photoId: string) {

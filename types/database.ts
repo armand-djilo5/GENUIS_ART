@@ -26,6 +26,7 @@ export interface PhotoRow {
   processed: boolean;
   processing_error: string | null;
   face_count: number;
+  download_count: number;
   created_at: string;
 }
 
@@ -53,6 +54,15 @@ export interface GuestMatchRow {
   distance: number;
   seen: boolean;
   matched_at: string;
+}
+
+export interface GuestFeedbackRow {
+  id: string;
+  event_id: string;
+  guest_id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
 }
 
 export interface AdminUserRow {

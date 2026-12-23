@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminSession, UnauthorizedError } from "@/lib/auth";
-import { getEventBySlug, daysRemaining } from "@/lib/events";
-import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getEventBySlug, daysRemaining, getEventStats, type EventStats } from "@/lib/events";
 
 export async function GET(
   _req: Request,
@@ -22,29 +21,18 @@ export async function GET(
     return NextResponse.json({ error: "Événement introuvable." }, { status: 404 });
   }
 
-  const [{ count: photoCount }, { count: guestCount }, { count: processedCount }] =
-    await Promise.all([
-      supabaseAdmin
-        .from("photos")
-        .select("*", { count: "exact", head: true })
-        .eq("event_id", event.id),
-      supabaseAdmin
-        .from("guests")
-        .select("*", { count: "exact", head: true })
-        .eq("event_id", event.id),
-      supabaseAdmin
-        .from("photos")
-        .select("*", { count: "exact", head: true })
-        .eq("event_id", event.id)
-        .eq("processed", true),
-    ]);
+  let stats: EventStats;
+  try {
+    stats = await getEventStats(event.id);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur inconnue.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 
   return NextResponse.json({
     event,
     stats: {
-      photoCount: photoCount ?? 0,
-      processedCount: processedCount ?? 0,
-      guestCount: guestCount ?? 0,
+      ...stats,
       daysRemaining: daysRemaining(event.expires_at),
     },
   });

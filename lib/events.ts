@@ -36,6 +36,57 @@ export async function createEvent(input: {
   return data as EventRow;
 }
 
+export interface EventStats {
+  photoCount: number;
+  processedCount: number;
+  guestCount: number;
+  matchedGuestCount: number;
+  matchRate: number;
+  downloadCount: number;
+  averageRating: number | null;
+  feedbackCount: number;
+}
+
+export async function getEventStats(eventId: string): Promise<EventStats> {
+  const [photoResult, processedResult, engagementResult] = await Promise.all([
+    supabaseAdmin
+      .from("photos")
+      .select("*", { count: "exact", head: true })
+      .eq("event_id", eventId),
+    supabaseAdmin
+      .from("photos")
+      .select("*", { count: "exact", head: true })
+      .eq("event_id", eventId)
+      .eq("processed", true),
+    supabaseAdmin.rpc("get_event_engagement_stats", { p_event_id: eventId }),
+  ]);
+
+  if (photoResult.error) throw new Error(photoResult.error.message);
+  if (processedResult.error) throw new Error(processedResult.error.message);
+  if (engagementResult.error) throw new Error(engagementResult.error.message);
+
+  const engagement = engagementResult.data?.[0];
+  if (!engagement) {
+    throw new Error("Les statistiques de l'événement sont indisponibles.");
+  }
+
+  const guestCount = Number(engagement.guest_count);
+  const matchedGuestCount = Number(engagement.matched_guest_count);
+  const averageRating =
+    engagement.average_rating === null ? null : Number(engagement.average_rating);
+
+  return {
+    photoCount: photoResult.count ?? 0,
+    processedCount: processedResult.count ?? 0,
+    guestCount,
+    matchedGuestCount,
+    matchRate: guestCount === 0 ? 0 : Math.round((matchedGuestCount / guestCount) * 1000) / 10,
+    downloadCount: Number(engagement.download_count),
+    averageRating,
+    feedbackCount: Number(engagement.feedback_count),
+  };
+}
+
 export function daysRemaining(expiresAt: string): number {
   const ms = new Date(expiresAt).getTime() - Date.now();
   return Math.max(0, Math.ceil(ms / (24 * 60 * 60 * 1000)));

@@ -17,6 +17,11 @@ interface Stats {
   processedCount: number;
   guestCount: number;
   daysRemaining: number;
+  matchedGuestCount: number;
+  matchRate: number;
+  downloadCount: number;
+  averageRating: number | null;
+  feedbackCount: number;
 }
 
 export function EventDetail({ eventSlug }: { eventSlug: string }) {
@@ -24,22 +29,34 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [photos, setPhotos] = useState<AdminPhoto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
-    const [detailRes, photosRes] = await Promise.all([
-      fetch(`/api/admin/events/${eventSlug}`),
-      fetch(`/api/admin/events/${eventSlug}/photos`),
-    ]);
-    if (detailRes.ok) {
-      const data = await detailRes.json();
+    try {
+      const [detailRes, photosRes] = await Promise.all([
+        fetch(`/api/admin/events/${eventSlug}`),
+        fetch(`/api/admin/events/${eventSlug}/photos`),
+      ]);
+      const detailData = await detailRes.json().catch(() => ({}));
+      const photosData = await photosRes.json().catch(() => ({}));
+
+      if (!detailRes.ok) {
+        throw new Error(typeof detailData.error === "string" ? detailData.error : "Échec du chargement des statistiques.");
+      }
+      if (!photosRes.ok) {
+        throw new Error(typeof photosData.error === "string" ? photosData.error : "Échec du chargement des photos.");
+      }
+
+      const data = detailData;
       setEvent(data.event);
       setStats(data.stats);
+      setPhotos(photosData.photos ?? []);
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Erreur inconnue.");
+    } finally {
+      setLoading(false);
     }
-    if (photosRes.ok) {
-      const data = await photosRes.json();
-      setPhotos(data.photos ?? []);
-    }
-    setLoading(false);
   }, [eventSlug]);
 
   useEffect(() => {
@@ -71,7 +88,7 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
   if (!event || !stats) {
     return (
       <main className="min-h-screen bg-admin-bg p-4 text-[16px] leading-6 text-muted">
-        Événement introuvable.
+        {loadError ?? "Événement introuvable."}
       </main>
     );
   }
@@ -118,12 +135,36 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
         </aside>
       </div>
 
+      {loadError && (
+        <p className="mb-6 text-[14px] leading-5 text-error" role="alert">
+          {loadError}
+        </p>
+      )}
+
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Photos" value={stats.photoCount} />
         <StatCard label="Analysées" value={stats.processedCount} />
         <StatCard label="Invités venus" value={stats.guestCount} />
         <StatCard label="Jours restants" value={stats.daysRemaining} />
       </div>
+
+      <section className="mb-8">
+        <h2 className="mb-4 font-sans text-[20px] font-semibold leading-7">
+          Activité des invités
+        </h2>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard
+            label="Invités avec une photo"
+            value={`${stats.matchedGuestCount} (${stats.matchRate} %)`}
+          />
+          <StatCard label="Téléchargements" value={stats.downloadCount} />
+          <StatCard label="Avis reçus" value={stats.feedbackCount} />
+          <StatCard
+            label="Note moyenne"
+            value={stats.averageRating === null ? "—" : `${stats.averageRating.toFixed(1)} / 5`}
+          />
+        </div>
+      </section>
 
       <section className="mb-8">
         <h2 className="mb-4 font-sans text-[20px] font-semibold leading-7">
@@ -152,7 +193,7 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="surface-card px-4 py-3">
       <p className="font-sans text-[28px] font-semibold leading-10 text-accent">{value}</p>

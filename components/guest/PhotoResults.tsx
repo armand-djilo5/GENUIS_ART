@@ -2,46 +2,86 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { saveAllToDevice, fetchAndSave } from "@/lib/save-to-device";
+import { Download, Share2 } from "lucide-react";
+import { saveAllToDevice, fetchAndSave, fetchAndShare } from "@/lib/save-to-device";
 import type { GuestPhotoResult } from "@/lib/guests";
+import { FeedbackPrompt } from "./FeedbackPrompt";
 
 interface PhotoResultsProps {
   eventSlug: string;
   photos: GuestPhotoResult[];
+  pendingPhotoCount?: number;
   onRetry: () => void;
 }
 
-export function PhotoResults({ eventSlug, photos, onRetry }: PhotoResultsProps) {
+export function PhotoResults({
+  eventSlug,
+  photos,
+  pendingPhotoCount = 0,
+  onRetry,
+}: PhotoResultsProps) {
   const [savingAll, setSavingAll] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [savingOne, setSavingOne] = useState<string | null>(null);
+  const [sharingOne, setSharingOne] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   async function handleSaveAll() {
     setSavingAll(true);
+    setActionMessage(null);
     setProgress({ done: 0, total: photos.length });
     try {
-      await saveAllToDevice(
+      const failures = await saveAllToDevice(
         photos.map((p) => ({
           downloadEndpoint: `/api/events/${eventSlug}/photos/${p.photoId}/download`,
           filename: `photo-${p.photoId.slice(0, 8)}.jpg`,
         })),
         (done, total) => setProgress({ done, total })
       );
+      if (failures.length > 0) {
+        const firstFailure = failures[0];
+        setActionMessage(
+          `${failures.length} photo${failures.length > 1 ? "s" : ""} n'ont pas pu être enregistrée${failures.length > 1 ? "s" : ""}. ${firstFailure.filename} : ${firstFailure.message}`
+        );
+      } else {
+        setActionMessage("Toutes les photos ont été envoyées à votre appareil.");
+      }
+    } catch (error) {
+      setActionMessage(error instanceof Error ? error.message : "Échec de l'enregistrement.");
     } finally {
       setSavingAll(false);
-      setProgress(null);
     }
   }
 
   async function handleSaveOne(photoId: string) {
+    setActionMessage(null);
     setSavingOne(photoId);
     try {
       await fetchAndSave(
         `/api/events/${eventSlug}/photos/${photoId}/download`,
         `photo-${photoId.slice(0, 8)}.jpg`
       );
+    } catch (error) {
+      setActionMessage(error instanceof Error ? error.message : "Échec de l'enregistrement.");
     } finally {
       setSavingOne(null);
+    }
+  }
+
+  async function handleShare(photoId: string) {
+    setActionMessage(null);
+    setSharingOne(photoId);
+    try {
+      await fetchAndShare(
+        `/api/events/${eventSlug}/photos/${photoId}/download`,
+        `photo-${photoId.slice(0, 8)}.jpg`
+      );
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        setActionMessage(error instanceof Error ? error.message : "Échec du partage.");
+      }
+    } finally {
+      setSharingOne(null);
     }
   }
 
@@ -55,6 +95,12 @@ export function PhotoResults({ eventSlug, photos, onRetry }: PhotoResultsProps) 
           Ne vous inquiétez pas : de nouvelles photos sont ajoutées régulièrement. Vous pouvez
           réessayer, ou consulter la galerie complète en attendant.
         </p>
+        {pendingPhotoCount > 0 && (
+          <p className="mt-4 text-[14px] leading-5 text-muted" role="status">
+            {pendingPhotoCount} photo{pendingPhotoCount === 1 ? "" : "s"} de l&apos;événement
+            {pendingPhotoCount === 1 ? " est" : " sont"} encore en cours d&apos;analyse.
+          </p>
+        )}
         <button
           type="button"
           onClick={onRetry}
@@ -88,6 +134,28 @@ export function PhotoResults({ eventSlug, photos, onRetry }: PhotoResultsProps) 
         Refaire mon selfie
       </button>
 
+      {actionMessage && (
+        <p
+          role="status"
+          className="mb-4 rounded-card border border-border bg-white px-4 py-3 text-[14px] leading-5 text-muted"
+        >
+          {actionMessage}
+        </p>
+      )}
+
+      <FeedbackPrompt eventSlug={eventSlug} />
+
+      {pendingPhotoCount > 0 && (
+        <p
+          className="mb-4 rounded-card border border-border bg-white px-4 py-3 text-[14px] leading-5 text-muted"
+          role="status"
+        >
+          {pendingPhotoCount} photo{pendingPhotoCount === 1 ? "" : "s"} de l&apos;événement
+          {pendingPhotoCount === 1 ? " est" : " sont"} encore en cours d&apos;analyse. Revenez
+          plus tard pour voir les nouvelles correspondances.
+        </p>
+      )}
+
       <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
         {photos.map((photo) => (
           <div key={photo.photoId} className="group relative aspect-square overflow-hidden rounded-card border border-border bg-surface transition-shadow hover:shadow-quiet">
@@ -104,30 +172,64 @@ export function PhotoResults({ eventSlug, photos, onRetry }: PhotoResultsProps) 
                 Nouveau
               </span>
             )}
-            <button
-              type="button"
-              onClick={() => handleSaveOne(photo.photoId)}
-              disabled={savingOne === photo.photoId}
-              className="button-secondary absolute bottom-2 right-2 min-h-12 px-4 text-[14px] disabled:opacity-60"
-            >
-              {savingOne === photo.photoId ? "Enregistrement…" : "Enregistrer"}
-            </button>
+            <div className="absolute inset-x-2 bottom-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleShare(photo.photoId)}
+                disabled={sharingOne === photo.photoId}
+                className="button-secondary min-w-0 flex-1 px-2 text-[12px] disabled:opacity-60 sm:text-[14px]"
+                aria-label="Partager cette photo"
+              >
+                <Share2 size={15} aria-hidden="true" />
+                {sharingOne === photo.photoId ? "Préparation…" : "Partager"}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveOne(photo.photoId)}
+                disabled={savingOne === photo.photoId}
+                className="button-secondary min-w-0 flex-1 px-2 text-[12px] disabled:opacity-60 sm:text-[14px]"
+                aria-label="Enregistrer cette photo"
+              >
+                <Download size={15} aria-hidden="true" />
+                {savingOne === photo.photoId ? "…" : "Enregistrer"}
+              </button>
+            </div>
           </div>
         ))}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 flex justify-center border-t border-border bg-white px-4 py-4">
-        <button
-          type="button"
-          onClick={handleSaveAll}
-          disabled={savingAll}
-          className="button-primary button-primary-guest w-full max-w-sm"
-          aria-live="polite"
-        >
-          {savingAll && progress
-            ? `Enregistrement… ${progress.done}/${progress.total}`
-            : "Tout enregistrer"}
-        </button>
+        <div className="w-full max-w-sm">
+          {savingAll && progress && (
+            <div className="mb-3" role="status" aria-live="polite">
+              <p className="mb-2 text-center text-[14px] leading-5 text-muted">
+                Enregistrement des photos : {progress.done}/{progress.total}
+              </p>
+              <div
+                className="h-1 w-full overflow-hidden rounded-sm bg-page-alt"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={progress.total}
+                aria-valuenow={progress.done}
+              >
+                <div
+                  className="h-full bg-accent transition-all"
+                  style={{ width: `${(progress.done / progress.total) * 100}%` }}
+                />
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveAll}
+            disabled={savingAll}
+            className="button-primary button-primary-guest w-full"
+          >
+            {savingAll && progress
+              ? `Enregistrement… ${progress.done}/${progress.total}`
+              : "Tout enregistrer"}
+          </button>
+        </div>
       </div>
     </div>
   );

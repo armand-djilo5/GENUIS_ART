@@ -26,6 +26,11 @@ photographe gère tout depuis un dashboard admin minimal. Chaque événement vit
 Pour un projet Supabase déjà créé, exécutez aussi les migrations suivantes de
 `supabase/migrations/` dans l'ordre.
 
+La migration `0003_guest_engagement_and_covers.sql` ajoute les avis et les
+compteurs de téléchargements, puis crée le bucket public `event-covers`
+réservé aux images de couverture. Les photos originales restent dans le bucket
+privé `event-photos`.
+
 3. Dans **Storage**, créez un bucket **privé** nommé `event-photos` (le nom
    doit correspondre à `SUPABASE_STORAGE_BUCKET` dans `.env.local`).
 

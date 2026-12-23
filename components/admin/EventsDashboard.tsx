@@ -104,6 +104,7 @@ function CreateEventForm({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -112,19 +113,29 @@ function CreateEventForm({ onCreated }: { onCreated: () => void }) {
     setLoading(true);
     setError(null);
 
-    const res = await fetch("/api/admin/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, slug }),
-    });
+    const formData = new FormData();
+    formData.set("name", name);
+    formData.set("slug", slug);
+    if (coverFile) formData.set("cover", coverFile);
 
-    if (res.ok) {
-      onCreated();
-    } else {
+    try {
+      const res = await fetch("/api/admin/events", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (res.ok) {
+        onCreated();
+        return;
+      }
+
       const data = await res.json().catch(() => ({}));
       setError(typeof data.error === "string" ? data.error : "Échec de la création.");
+    } catch {
+      setError("Connexion instable. Vérifiez votre réseau puis réessayez.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (
@@ -174,6 +185,24 @@ function CreateEventForm({ onCreated }: { onCreated: () => void }) {
         <p id="event-slug-help" className="mt-2 text-[14px] leading-5 text-muted">
           Lettres minuscules, chiffres et tirets uniquement. Exemple : armands-wedding.
         </p>
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor="event-cover" className="field-label">Photo de couverture (facultative)</label>
+        <input
+          id="event-cover"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+          className="input-control"
+        />
+        <p className="mt-2 text-[14px] leading-5 text-muted">
+          JPEG, PNG ou WebP, 10 Mo maximum. Cette image sera visible publiquement sur la page de l&apos;événement.
+        </p>
+        {coverFile && (
+          <p className="mt-2 text-[14px] leading-5 text-muted">
+            Image sélectionnée : {coverFile.name}
+          </p>
+        )}
       </div>
       {error && <p className="text-[14px] leading-5 text-error sm:col-span-2">{error}</p>}
       <button

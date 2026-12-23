@@ -29,3 +29,16 @@ export async function generateImageVariants(original: Buffer) {
     height: metadata.height ?? null,
   };
 }
+
+export async function generateEventCover(original: Buffer): Promise<Buffer> {
+  return sharp(original, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize({
+      width: 1600,
+      height: 900,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({ quality: 82 })
+    .toBuffer();
+}

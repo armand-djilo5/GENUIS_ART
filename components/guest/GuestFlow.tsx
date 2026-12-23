@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { SelfieCapture } from "./SelfieCapture";
 import { PhotoResults } from "./PhotoResults";
 import { getStoredGuestToken, storeGuestToken, clearStoredGuestToken } from "@/lib/guest-token-client";
@@ -8,11 +9,13 @@ import type { GuestPhotoResult } from "@/lib/guests";
 
 interface EventInfo {
   name: string;
+  coverImageUrl: string | null;
   isOpen: boolean;
   daysRemaining: number;
+  pendingPhotoCount: number;
 }
 
-type Step = "loading" | "closed" | "consent" | "capture" | "results";
+type Step = "loading" | "closed" | "processing" | "consent" | "capture" | "results";
 
 export function GuestFlow({ eventSlug }: { eventSlug: string }) {
   const [event, setEvent] = useState<EventInfo | null>(null);
@@ -20,6 +23,7 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
   const [photos, setPhotos] = useState<GuestPhotoResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Chargement initial : infos événement + tentative de retour silencieux
   // si un jeton existe déjà sur cet appareil (pas de nouveau selfie).
@@ -27,37 +31,54 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
     let cancelled = false;
 
     async function init() {
-      const res = await fetch(`/api/events/${eventSlug}`);
-      if (!res.ok) {
-        if (!cancelled) setStep("closed");
-        return;
-      }
-      const info = (await res.json()) as EventInfo;
-      if (cancelled) return;
-      setEvent(info);
+      try {
+        const res = await fetch(`/api/events/${eventSlug}`);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(
+            typeof data.error === "string" ? data.error : "Impossible de charger cet événement."
+          );
+        }
+        const info = (await res.json()) as EventInfo;
+        if (cancelled) return;
+        setEvent(info);
+        setLoadError(null);
 
-      if (!info.isOpen) {
-        setStep("closed");
-        return;
-      }
-
-      const token = getStoredGuestToken(eventSlug);
-      if (token) {
-        const guestRes = await fetch(`/api/events/${eventSlug}/guest/${token}`);
-        if (guestRes.ok) {
-          const data = (await guestRes.json()) as { photos: GuestPhotoResult[] };
-          if (!cancelled) {
-            setPhotos(data.photos);
-            setStep("results");
-          }
+        if (!info.isOpen) {
+          setStep("closed");
           return;
         }
-        // Jeton inconnu (événement réinitialisé, etc.) : on efface et on
-        // repart sur le parcours normal.
-        clearStoredGuestToken(eventSlug);
-      }
 
-      if (!cancelled) setStep("consent");
+        const token = getStoredGuestToken(eventSlug);
+        if (token) {
+          const guestRes = await fetch(`/api/events/${eventSlug}/guest/${token}`);
+          if (guestRes.ok) {
+            const data = (await guestRes.json()) as { photos: GuestPhotoResult[] };
+            if (!cancelled) {
+              setPhotos(data.photos);
+              setStep("results");
+            }
+            return;
+          }
+          if (guestRes.status !== 404) {
+            throw new Error("Impossible de retrouver votre galerie. Réessayez dans un instant.");
+          }
+          clearStoredGuestToken(eventSlug);
+        }
+
+        if (!cancelled) {
+          setStep(info.pendingPhotoCount > 0 ? "processing" : "consent");
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setLoadError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Connexion instable. Impossible de charger l'événement."
+          );
+          setStep("closed");
+        }
+      }
     }
 
     init();
@@ -107,8 +128,8 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
   if (step === "closed") {
     return (
       <CenteredMessage>
-        Cet événement n&apos;est plus accessible. L&apos;accès aux photos est limité à 30 jours
-        après la cérémonie.
+        {loadError ??
+          "Cet événement n'est plus accessible. L'accès aux photos est limité à 30 jours après la cérémonie."}
       </CenteredMessage>
     );
   }
@@ -120,6 +141,18 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
         <h1 className="font-sans text-[28px] font-semibold leading-10">
           {event?.name}
         </h1>
+        {event?.coverImageUrl && (
+          <div className="relative mt-5 aspect-[16/7] overflow-hidden rounded-card bg-surface">
+            <Image
+              src={event.coverImageUrl}
+              alt=""
+              fill
+              sizes="(max-width: 1152px) 100vw, 1152px"
+              className="object-cover"
+              unoptimized
+            />
+          </div>
+        )}
         {event && event.daysRemaining <= 30 && (
           <p className="mt-2 text-[14px] leading-5 text-muted">
             Accès disponible encore {event.daysRemaining} jour{event.daysRemaining > 1 ? "s" : ""}
@@ -128,6 +161,27 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-10">
+        {step === "processing" && (
+          <section className="surface-card mt-6 w-full max-w-xl p-4 sm:p-8">
+            <p className="mb-4 text-[14px] leading-5 text-accent">Préparation de la galerie</p>
+            <h2 className="font-sans text-[20px] font-semibold leading-7">
+              Les photos sont en cours d&apos;analyse.
+            </h2>
+            <p className="mt-4 text-[16px] leading-6 text-muted">
+              {event?.pendingPhotoCount} photo{event?.pendingPhotoCount === 1 ? "" : "s"}{" "}
+              {event?.pendingPhotoCount === 1 ? "est" : "sont"} encore en cours de traitement.
+              Revenez dans quelques instants ou actualisez cette page.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="button-primary button-primary-guest mt-6"
+            >
+              Actualiser
+            </button>
+          </section>
+        )}
+
         {step === "consent" && (
           <section className="surface-card mt-6 w-full max-w-xl p-4 sm:p-8">
             <p className="mb-4 text-[14px] leading-5 text-accent">Votre galerie personnelle</p>
@@ -161,6 +215,7 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
           <PhotoResults
             eventSlug={eventSlug}
             photos={photos}
+            pendingPhotoCount={event?.pendingPhotoCount ?? 0}
             onRetry={() => {
               clearStoredGuestToken(eventSlug);
               setPhotos([]);

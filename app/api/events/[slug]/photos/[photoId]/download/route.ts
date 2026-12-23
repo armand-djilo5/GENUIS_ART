@@ -22,17 +22,34 @@ export async function GET(
     return NextResponse.json({ error: "Cet événement n'est plus accessible." }, { status: 410 });
   }
 
-  const { data: photo } = await supabaseAdmin
+  const { data: photo, error: photoError } = await supabaseAdmin
     .from("photos")
     .select("storage_path")
     .eq("id", photoId)
     .eq("event_id", event.id)
     .maybeSingle();
 
+  if (photoError) {
+    return NextResponse.json({ error: photoError.message }, { status: 500 });
+  }
   if (!photo) {
     return NextResponse.json({ error: "Photo introuvable." }, { status: 404 });
   }
 
-  const url = await getSignedUrl(photo.storage_path, 300);
+  let url: string;
+  try {
+    url = await getSignedUrl(photo.storage_path, 300);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur inconnue.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+
+  const { error: countError } = await supabaseAdmin.rpc("increment_photo_download_count", {
+    p_photo_id: photoId,
+  });
+  if (countError) {
+    return NextResponse.json({ error: countError.message }, { status: 500 });
+  }
+
   return NextResponse.json({ url });
 }
