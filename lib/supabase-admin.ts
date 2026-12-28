@@ -59,10 +59,6 @@ export const supabaseAdmin: SupabaseClient = new Proxy({} as SupabaseClient, {
 export const STORAGE_BUCKET =
   process.env.SUPABASE_STORAGE_BUCKET ?? "event-photos";
 
-export const FACE_MATCH_THRESHOLD = Number(
-  process.env.FACE_MATCH_THRESHOLD ?? "0.6"
-);
-
 export const DEFAULT_EVENT_TTL_DAYS = Number(
   process.env.DEFAULT_EVENT_TTL_DAYS ?? "30"
 );

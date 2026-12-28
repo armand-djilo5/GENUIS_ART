@@ -22,7 +22,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Événement introuvable." }, { status: 404 });
   }
 
-  await deletePhoto(event.id, photoId);
+  await deletePhoto(event.id, photoId, event.rekognition_collection_id ?? undefined);
 
   return NextResponse.json({ ok: true });
 }

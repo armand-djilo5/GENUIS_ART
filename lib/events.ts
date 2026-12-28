@@ -1,4 +1,5 @@
 import { supabaseAdmin, DEFAULT_EVENT_TTL_DAYS } from "./supabase-admin";
+import { createEventCollection, deleteEventCollection } from "./rekognition";
 import type { EventRow } from "@/types/database";
 
 export async function getEventBySlug(slug: string): Promise<EventRow | null> {
@@ -17,6 +18,7 @@ export async function createEvent(input: {
   name: string;
   brandColor?: string;
   ttlDays?: number;
+  rekognitionCollectionId?: string;
 }): Promise<EventRow> {
   const ttlDays = input.ttlDays ?? DEFAULT_EVENT_TTL_DAYS;
   const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
@@ -28,12 +30,50 @@ export async function createEvent(input: {
       name: input.name,
       brand_color: input.brandColor ?? "#111827",
       expires_at: expiresAt.toISOString(),
+      rekognition_collection_id: null,
     })
     .select("*")
     .single();
 
   if (error) throw new Error(error.message);
-  return data as EventRow;
+  if (!input.rekognitionCollectionId) return data as EventRow;
+
+  let collectionReady = false;
+  try {
+    await createEventCollection(input.rekognitionCollectionId);
+    collectionReady = true;
+
+    const { data: updatedEvent, error: updateError } = await supabaseAdmin
+      .from("events")
+      .update({ rekognition_collection_id: input.rekognitionCollectionId })
+      .eq("id", data.id)
+      .select("*")
+      .single();
+
+    if (updateError || !updatedEvent) {
+      throw new Error(updateError?.message ?? "Impossible d'associer la collection Rekognition.");
+    }
+
+    return updatedEvent as EventRow;
+  } catch (error) {
+    const cleanupErrors: string[] = [];
+    if (collectionReady) {
+      try {
+        await deleteEventCollection(input.rekognitionCollectionId);
+      } catch (cleanupError) {
+        cleanupErrors.push(
+          cleanupError instanceof Error ? cleanupError.message : "Collection non supprimée."
+        );
+      }
+    }
+    const { error: deleteError } = await supabaseAdmin.from("events").delete().eq("id", data.id);
+    if (deleteError) cleanupErrors.push(`Événement non supprimé : ${deleteError.message}`);
+
+    const message = error instanceof Error ? error.message : "Erreur inconnue.";
+    throw new Error(
+      cleanupErrors.length ? `${message} Nettoyage incomplet : ${cleanupErrors.join(" ")}` : message
+    );
+  }
 }
 
 export interface EventStats {

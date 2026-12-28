@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdminSession, UnauthorizedError } from "@/lib/auth";
 import { createEvent } from "@/lib/events";
 import { generateEventCover } from "@/lib/image-processing";
+import { deleteEventCollection } from "@/lib/rekognition";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { deleteEventCover, uploadEventCover } from "@/lib/storage";
 
@@ -114,7 +115,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const createdEvent = await createEvent(parsed.data);
+    const createdEvent = await createEvent({
+      ...parsed.data,
+      rekognitionCollectionId: parsed.data.slug,
+    });
     if (!coverBuffer) {
       return NextResponse.json({ event: createdEvent }, { status: 201 });
     }
@@ -145,6 +149,15 @@ export async function POST(req: NextRequest) {
         .delete()
         .eq("id", createdEvent.id);
       if (deleteError) cleanupErrors.push(`Événement non supprimé : ${deleteError.message}`);
+      if (!deleteError && createdEvent.rekognition_collection_id) {
+        try {
+          await deleteEventCollection(createdEvent.rekognition_collection_id);
+        } catch (cleanupError) {
+          cleanupErrors.push(
+            cleanupError instanceof Error ? cleanupError.message : "Collection Rekognition non supprimée."
+          );
+        }
+      }
 
       const message = error instanceof Error ? error.message : "Erreur inconnue.";
       return NextResponse.json(

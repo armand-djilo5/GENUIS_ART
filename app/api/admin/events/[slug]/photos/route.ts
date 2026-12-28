@@ -82,7 +82,11 @@ export async function POST(
   const buffer = Buffer.from(await file.arrayBuffer());
 
   try {
-    const result = await importPhoto(event.id, buffer);
+    const result = await importPhoto(
+      event.id,
+      buffer,
+      event.rekognition_collection_id ?? undefined
+    );
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Erreur inconnue lors de l'import.";

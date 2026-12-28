@@ -8,6 +8,7 @@
  */
 import { config } from "dotenv";
 import { supabaseAdmin } from "../lib/supabase-admin";
+import { deleteEventCollection } from "../lib/rekognition";
 import { deleteEventFolder } from "../lib/storage";
 
 config({ path: [".env.local", ".env"] });
@@ -15,7 +16,7 @@ config({ path: [".env.local", ".env"] });
 async function main() {
   const { data: expired, error } = await supabaseAdmin
     .from("events")
-    .select("id, slug, expires_at")
+    .select("id, slug, expires_at, rekognition_collection_id")
     .eq("status", "active")
     .lt("expires_at", new Date().toISOString());
 
@@ -31,6 +32,10 @@ async function main() {
 
   for (const event of expired) {
     console.log(`Fermeture de "${event.slug}"…`);
+    if (event.rekognition_collection_id) {
+      await deleteEventCollection(event.rekognition_collection_id);
+      console.log("  Collection Rekognition supprimée.");
+    }
     await deleteEventFolder(event.id);
     const { error: deleteError } = await supabaseAdmin.from("events").delete().eq("id", event.id);
     if (deleteError) {
