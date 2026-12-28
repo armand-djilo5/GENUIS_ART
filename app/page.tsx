@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col bg-admin-bg text-ink">
       <header className="w-full border-b border-border bg-white">
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-4">
-          <span className="font-sans text-[20px] font-bold leading-[28px] text-accent">
-            GeniusArt
-          </span>
+          <BrandLogo />
         </div>
       </header>
 

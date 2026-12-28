@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SelfieCapture } from "./SelfieCapture";
 import { PhotoResults } from "./PhotoResults";
+import { BrandLogo } from "@/components/BrandLogo";
 import { getStoredGuestToken, storeGuestToken, clearStoredGuestToken } from "@/lib/guest-token-client";
 import type { GuestPhotoResult } from "@/lib/guests";
 
@@ -138,12 +139,9 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
   return (
     <div className="min-h-screen bg-guest-bg text-ink">
       <header className="mx-auto w-full max-w-6xl border-b border-border bg-white px-4 pb-6 pt-8">
-        <p className="mb-2 text-[20px] font-bold leading-7 text-accent">GeniusArt</p>
-        <h1 className="font-sans text-[28px] font-semibold leading-10">
-          {event?.name}
-        </h1>
+        <BrandLogo className="mb-5" />
         {event?.coverImageUrl && (
-          <div className="relative mt-5 aspect-[16/7] overflow-hidden rounded-card bg-surface">
+          <div className="relative aspect-video overflow-hidden rounded-card bg-surface">
             <Image
               src={event.coverImageUrl}
               alt=""
@@ -154,6 +152,9 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
             />
           </div>
         )}
+        <h1 className="mt-4 font-sans text-[28px] font-semibold leading-10">
+          {event?.name}
+        </h1>
         {event && event.daysRemaining <= 30 && (
           <p className="mt-2 text-[14px] leading-5 text-muted">
             Accès disponible encore {event.daysRemaining} jour{event.daysRemaining > 1 ? "s" : ""}

@@ -160,7 +160,7 @@ export function PhotoResults({
 
       <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
         {photos.map((photo) => (
-          <div key={photo.photoId} className="group relative aspect-square overflow-hidden rounded-card border border-border bg-surface transition-shadow hover:shadow-quiet">
+          <div key={photo.photoId} className="photo-card group relative aspect-square overflow-hidden rounded-card border border-border bg-surface transition-shadow hover:shadow-quiet">
             <Image
               src={photo.previewUrl}
               alt=""
@@ -174,25 +174,25 @@ export function PhotoResults({
                 Nouveau
               </span>
             )}
-            <div className="absolute inset-x-2 bottom-2 flex gap-2">
+            <div className="photo-card__actions">
               <button
                 type="button"
                 onClick={() => handleShare(photo.photoId)}
                 disabled={sharingOne === photo.photoId}
-                className="button-secondary min-w-0 flex-1 px-2 text-[12px] disabled:opacity-60 sm:text-[14px]"
+                className="button-secondary photo-card__action disabled:opacity-60"
                 aria-label="Partager cette photo"
               >
-                <Share2 size={15} aria-hidden="true" />
+                <Share2 className="photo-card__action-icon" size={15} aria-hidden="true" />
                 {sharingOne === photo.photoId ? "Préparation…" : "Partager"}
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveOne(photo.photoId)}
                 disabled={savingOne === photo.photoId}
-                className="button-secondary min-w-0 flex-1 px-2 text-[12px] disabled:opacity-60 sm:text-[14px]"
+                className="button-secondary photo-card__action disabled:opacity-60"
                 aria-label="Enregistrer cette photo"
               >
-                <Download size={15} aria-hidden="true" />
+                <Download className="photo-card__action-icon" size={15} aria-hidden="true" />
                 {savingOne === photo.photoId ? "…" : "Enregistrer"}
               </button>
             </div>

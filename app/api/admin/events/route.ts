@@ -26,16 +26,22 @@ export async function GET() {
     throw e;
   }
 
-  const { data, error } = await supabaseAdmin
-    .from("events")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, { count: guestCount, error: guestCountError }] = await Promise.all([
+    supabaseAdmin
+      .from("events")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabaseAdmin.from("guests").select("id", { count: "exact", head: true }),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+  if (guestCountError) {
+    return NextResponse.json({ error: guestCountError.message }, { status: 500 });
+  }
 
-  return NextResponse.json({ events: data });
+  return NextResponse.json({ events: data, guestCount: guestCount ?? 0 });
 }
 
 export async function POST(req: NextRequest) {

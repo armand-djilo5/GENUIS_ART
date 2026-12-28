@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface GalleryPhoto {
   photoId: string;
@@ -38,7 +40,14 @@ export function FullGallery({ eventSlug, eventName }: FullGalleryProps) {
   return (
     <main className="min-h-screen bg-guest-bg text-ink">
       <header className="mx-auto max-w-6xl px-4 pb-6 pt-8">
-        <p className="mb-2 text-[14px] leading-5 text-accent">GeniusArt · {eventName}</p>
+        <Link
+          href={`/e/${eventSlug}`}
+          className="mb-5 inline-flex min-h-10 items-center text-[14px] leading-5 text-accent hover:text-accent-dark"
+        >
+          ← Retour
+        </Link>
+        <BrandLogo className="mb-4 block" />
+        <p className="mb-2 text-[14px] leading-5 text-muted">{eventName}</p>
         <h1 className="font-sans text-[28px] font-semibold leading-10">
           Galerie complète
         </h1>

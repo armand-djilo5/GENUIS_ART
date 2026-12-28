@@ -61,6 +61,47 @@ button:disabled {
     background: #ffffff;
   }
 
+  .photo-card {
+    position: relative;
+  }
+
+  .photo-card__actions {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .photo-card__action {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 6px;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 13px;
+    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 359px) {
+    .photo-card__actions {
+      gap: 4px;
+      padding: 4px;
+    }
+
+    .photo-card__action {
+      padding-inline: 2px;
+      font-size: 10px;
+    }
+
+    .photo-card__action-icon {
+      display: none;
+    }
+  }
+
   .button-primary {
     display: inline-flex;
     min-height: 48px;

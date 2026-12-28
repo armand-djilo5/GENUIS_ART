@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function AdminLoginPage() {
       <form onSubmit={handleSubmit} className="surface-card w-full max-w-md space-y-6 p-6 sm:p-8">
         <div className="flex items-center gap-4">
           <div>
-            <p className="font-sans text-[20px] font-bold leading-7 text-accent">GeniusArt</p>
+            <BrandLogo />
             <p className="text-[14px] leading-5 text-muted">Espace photographe</p>
           </div>
         </div>

@@ -13,6 +13,7 @@ function feedbackKey(eventSlug: string, guestToken: string): string {
 export function FeedbackPrompt({ eventSlug }: { eventSlug: string }) {
   const [status, setStatus] = useState<FeedbackStatus>("checking");
   const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -79,18 +80,28 @@ export function FeedbackPrompt({ eventSlug }: { eventSlug: string }) {
           <p className="mt-2 text-[14px] leading-5 text-muted">
             Votre réponse reste privée et n&apos;est pas publiée.
           </p>
-          <div className="mt-4 flex gap-2" role="group" aria-label="Note de 1 à 5 étoiles">
+          <div
+            className="mt-4 flex gap-2"
+            role="group"
+            aria-label="Note de 1 à 5 étoiles"
+            onMouseLeave={() => setHoverRating(0)}
+          >
             {[1, 2, 3, 4, 5].map((value) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setRating(value)}
+                onMouseEnter={() => setHoverRating(value)}
                 disabled={status === "submitting"}
                 aria-label={`${value} étoile${value > 1 ? "s" : ""}`}
                 aria-pressed={rating === value}
-                className="flex h-12 w-12 items-center justify-center rounded-card border border-border text-accent hover:bg-accent-light focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60"
               >
-                <Star size={20} fill={value <= rating ? "currentColor" : "none"} aria-hidden="true" />
+                <Star
+                  size={32}
+                  fill={value <= (hoverRating || rating) ? "currentColor" : "none"}
+                  aria-hidden="true"
+                />
               </button>
             ))}
           </div>

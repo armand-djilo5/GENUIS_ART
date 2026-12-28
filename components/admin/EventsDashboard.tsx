@@ -11,14 +11,28 @@ function daysLeft(expiresAt: string): number {
 
 export function EventsDashboard() {
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [guestCount, setGuestCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   function reload() {
     setLoading(true);
+    setLoadError(null);
     fetch("/api/admin/events")
-      .then((r) => r.json())
-      .then((data) => setEvents(data.events ?? []))
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(typeof data.error === "string" ? data.error : "Impossible de charger les événements.");
+        }
+        setEvents(Array.isArray(data.events) ? data.events : []);
+        setGuestCount(typeof data.guestCount === "number" ? data.guestCount : 0);
+      })
+      .catch((error: unknown) => {
+        setLoadError(
+          error instanceof Error ? error.message : "Impossible de charger les événements."
+        );
+      })
       .finally(() => setLoading(false));
   }
 
@@ -54,6 +68,12 @@ export function EventsDashboard() {
         />
       )}
 
+      {loadError && (
+        <p className="mb-4 text-[14px] leading-5 text-error" role="alert">
+          {loadError}
+        </p>
+      )}
+
       {loading ? (
         <p className="text-[16px] leading-6 text-muted" role="status">Chargement…</p>
       ) : events.length === 0 ? (
@@ -64,37 +84,53 @@ export function EventsDashboard() {
           </p>
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {events.map((event) => (
-            <li key={event.id}>
-              <Link
-                href={`/admin/${event.slug}`}
-                className="surface-card flex min-h-24 items-center justify-between gap-4 px-4 py-4 transition-colors hover:border-accent"
-              >
-                <div>
-                  <p className="font-sans text-[20px] font-semibold leading-7">
-                    {event.name}
-                  </p>
-                  <p className="mt-2 text-[14px] leading-5 text-muted">/e/{event.slug}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-4">
-                  <span
-                    className={`rounded-md px-2 py-1 text-[14px] leading-5 ${
-                      event.status === "active"
-                        ? "bg-success/10 text-success"
-                        : "bg-admin-bg text-muted"
-                    }`}
-                  >
-                    {event.status === "active"
-                      ? `${daysLeft(event.expires_at)} j restants`
-                      : "Fermé"}
-                  </span>
-                  <ChevronRight size={18} className="text-muted" aria-hidden="true" />
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <section className="surface-card mb-6 grid gap-4 p-4 sm:grid-cols-2" aria-label="Vue d’ensemble">
+            <div>
+              <p className="text-[14px] leading-5 text-muted">Événements actifs</p>
+              <p className="mt-1 font-sans text-[24px] font-semibold leading-8 text-accent">
+                {events.filter((event) => event.status === "active").length}
+              </p>
+            </div>
+            <div>
+              <p className="text-[14px] leading-5 text-muted">Invités sur tous vos événements</p>
+              <p className="mt-1 font-sans text-[24px] font-semibold leading-8 text-accent">
+                {guestCount}
+              </p>
+            </div>
+          </section>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {events.map((event) => (
+              <li key={event.id}>
+                <Link
+                  href={`/admin/${event.slug}`}
+                  className="surface-card flex min-h-24 items-center justify-between gap-4 px-4 py-4 transition-colors hover:border-accent"
+                >
+                  <div>
+                    <p className="font-sans text-[20px] font-semibold leading-7">
+                      {event.name}
+                    </p>
+                    <p className="mt-2 text-[14px] leading-5 text-muted">/e/{event.slug}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-4">
+                    <span
+                      className={`rounded-md px-2 py-1 text-[14px] leading-5 ${
+                        event.status === "active"
+                          ? "bg-accent-light text-accent"
+                          : "bg-admin-bg text-muted"
+                      }`}
+                    >
+                      {event.status === "active"
+                        ? `${daysLeft(event.expires_at)} j restants`
+                        : "Fermé"}
+                    </span>
+                    <ChevronRight size={18} className="text-muted" aria-hidden="true" />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </main>
   );
@@ -162,6 +198,9 @@ function CreateEventForm({ onCreated }: { onCreated: () => void }) {
           className="input-control"
           placeholder="Mariage Awa & Junior"
         />
+        <p className="mt-2 text-[14px] leading-5 text-muted">
+          Ce nom sera visible par vos invités.
+        </p>
       </div>
       <div>
         <label htmlFor="event-slug" className="field-label">Adresse (slug)</label>

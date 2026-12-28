@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
+import { BrandLogo } from "@/components/BrandLogo";
 
 /** Protège tout /admin/* (sauf /admin/login) : un seul accès, réservé au photographe. */
 export default async function ProtectedAdminLayout({
@@ -16,9 +17,7 @@ export default async function ProtectedAdminLayout({
     <div className="min-h-screen bg-admin-bg text-ink">
       <header className="border-b border-border bg-white">
         <div className="mx-auto max-w-6xl px-4 py-4">
-          <span className="font-sans text-[20px] font-bold leading-7 text-accent">
-            GeniusArt
-          </span>
+          <BrandLogo />
         </div>
       </header>
       {children}
