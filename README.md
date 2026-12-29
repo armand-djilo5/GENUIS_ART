@@ -34,6 +34,20 @@ privé `event-photos`.
 3. Dans **Storage**, créez un bucket **privé** nommé `event-photos` (le nom
    doit correspondre à `SUPABASE_STORAGE_BUCKET` dans `.env.local`).
 
+### Photos sur Cloudflare R2 (recommandé)
+
+1. Créez un bucket R2 **privé** et un jeton d'API « Object Read & Write »
+   limité à ce bucket.
+2. Dans les réglages du bucket, ajoutez cette politique CORS (avec l'adresse
+   de votre site), sans quoi Partager et Télécharger échouent :
+
+```json
+[{ "AllowedOrigins": ["https://votre-site.example"], "AllowedMethods": ["GET"] }]
+```
+
+3. Renseignez les variables `R2_*` (voir `.env.local.example`).
+4. Pour les photos déjà sur Supabase : `npm run migrate-to-r2`.
+
 ## 2. Variables d'environnement
 
 ```bash
