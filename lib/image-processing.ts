@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { WATERMARK_LOGO_PNG_BASE64 } from "./watermark-logo";
 
 /**
  * Génère les trois tailles servies au navigateur, en WebP, pour limiter la
@@ -44,29 +45,46 @@ export async function generateEventCover(original: Buffer): Promise<Buffer> {
 }
 
 /**
- * Badge "GeniusArt" (reprend le pictogramme de components/BrandLogo.tsx) sur
- * un fond sombre semi-transparent, pour rester lisible sur n'importe quelle
- * photo. Rendu une seule fois en PNG puis mis en cache en mémoire : le
- * composite final ne fait que le redimensionner et le superposer.
+ * Badge filigrane : le vrai logo GeniusArt (pictogramme + mot-dicté, voir
+ * lib/watermark-logo.ts) posé sur une pastille blanche semi-transparente,
+ * pour rester lisible sur n'importe quelle photo, claire ou sombre. Rendu
+ * une seule fois en PNG puis mis en cache en mémoire : le composite final
+ * par photo ne fait que le redimensionner et le superposer.
  */
 const WATERMARK_BADGE_WIDTH = 760;
-const WATERMARK_BADGE_HEIGHT = 190;
-
-const WATERMARK_SVG = `<svg width="${WATERMARK_BADGE_WIDTH}" height="${WATERMARK_BADGE_HEIGHT}" viewBox="0 0 ${WATERMARK_BADGE_WIDTH} ${WATERMARK_BADGE_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="0" width="${WATERMARK_BADGE_WIDTH}" height="${WATERMARK_BADGE_HEIGHT}" rx="32" fill="#000000" fill-opacity="0.42" />
-  <g transform="translate(36,29) scale(3.3)" fill="none" stroke="#ffffff" stroke-width="2.4">
-    <circle cx="20" cy="20" r="17" />
-    <circle cx="17" cy="14" r="4" fill="#ffffff" stroke="none" />
-    <path d="M9.5 29c1-5 3.8-7.5 7.5-7.5 2.2 0 4 1 5.3 2.8M20 24.5l4.8 4.8 8-8" stroke-linecap="round" stroke-linejoin="round" />
-  </g>
-  <text x="200" y="112" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700" fill="#ffffff">GeniusArt</text>
-</svg>`;
+const WATERMARK_PADDING_RATIO = 0.09;
 
 let watermarkBadgePngPromise: Promise<Buffer> | null = null;
 
+async function buildWatermarkBadgePng(): Promise<Buffer> {
+  const logoBuffer = Buffer.from(WATERMARK_LOGO_PNG_BASE64, "base64");
+  const logoMeta = await sharp(logoBuffer).metadata();
+  const logoAspect = (logoMeta.width ?? 900) / (logoMeta.height ?? 372);
+
+  const padding = Math.round(WATERMARK_BADGE_WIDTH * WATERMARK_PADDING_RATIO);
+  const logoWidth = WATERMARK_BADGE_WIDTH - padding * 2;
+  const logoHeight = Math.round(logoWidth / logoAspect);
+  const badgeHeight = logoHeight + padding * 2;
+
+  const resizedLogo = await sharp(logoBuffer).resize({ width: logoWidth }).toBuffer();
+
+  const pill = Buffer.from(
+    `<svg width="${WATERMARK_BADGE_WIDTH}" height="${badgeHeight}" viewBox="0 0 ${WATERMARK_BADGE_WIDTH} ${badgeHeight}" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${WATERMARK_BADGE_WIDTH}" height="${badgeHeight}" rx="${Math.round(
+        badgeHeight * 0.16
+      )}" fill="#ffffff" fill-opacity="0.88" />
+    </svg>`
+  );
+
+  return sharp(pill)
+    .composite([{ input: resizedLogo, left: padding, top: padding }])
+    .png()
+    .toBuffer();
+}
+
 function getWatermarkBadgePng(): Promise<Buffer> {
   if (!watermarkBadgePngPromise) {
-    watermarkBadgePngPromise = sharp(Buffer.from(WATERMARK_SVG)).png().toBuffer();
+    watermarkBadgePngPromise = buildWatermarkBadgePng();
   }
   return watermarkBadgePngPromise;
 }
