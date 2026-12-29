@@ -4,24 +4,23 @@ interface BrandLogoProps {
   className?: string;
 }
 
-// Pictogramme recadré depuis le vrai logo GeniusArt (fourni par l'utilisateur),
-// fond rendu transparent. Remplace l'ancienne icône SVG dessinée à la main.
+// Logo officiel fourni par l'utilisateur (public/brand/image.png), affiché tel
+// quel et agrandi pour être très visible par l'admin et les invités.
 export function BrandLogo({ className = "" }: BrandLogoProps) {
   return (
     <span
       role="img"
       aria-label="GeniusArt"
-      className={`inline-flex items-center gap-2 text-accent ${className}`}
+      className={`inline-flex items-center ${className}`}
     >
       <Image
-        src="/brand/geniusart-icon.png"
-        alt=""
-        width={68}
-        height={36}
-        className="h-9 w-auto shrink-0"
+        src="/brand/image.png"
+        alt="GeniusArt"
+        width={1307}
+        height={924}
+        className="h-12 w-auto shrink-0 sm:h-16"
         priority
       />
-      <span className="font-sans text-[20px] font-bold leading-7">GeniusArt</span>
     </span>
   );
 }

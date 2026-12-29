@@ -141,7 +141,7 @@ export async function applyWatermark(original: Buffer): Promise<Buffer> {
   const imageWidth = metadata.width ?? 1600;
   const imageHeight = metadata.height ?? 1200;
 
-  const logoTargetWidth = Math.round(Math.min(Math.max(imageWidth * 0.15, 110), 420));
+  const logoTargetWidth = Math.round(Math.min(Math.max(imageWidth * 0.18, 110), 420));
   const basePng = await getWatermarkLogoPng();
   const logoBuffer = await sharp(basePng).resize({ width: logoTargetWidth }).toBuffer();
   const logoMeta = await sharp(logoBuffer).metadata();
