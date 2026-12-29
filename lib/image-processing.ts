@@ -57,14 +57,28 @@ const WATERMARK_SHADOW_BLUR = 10;
 const WATERMARK_SHADOW_OFFSET = 4;
 const WATERMARK_SHADOW_OPACITY = 0.45;
 
-let watermarkLogoPngPromise: Promise<Buffer> | null = null;
+// Luminosité moyenne (0-255) sous le logo en dessous de laquelle les couleurs
+// se lisent mal : on passe alors à la version blanche.
+const WATERMARK_LIGHT_BACKGROUND_MIN = 170;
 
-async function buildWatermarkLogoPng(): Promise<Buffer> {
+type WatermarkVariant = "color" | "white";
+
+const watermarkLogoPngPromises: Partial<Record<WatermarkVariant, Promise<Buffer>>> = {};
+
+async function buildWatermarkLogoPng(variant: WatermarkVariant): Promise<Buffer> {
   const logoBuffer = Buffer.from(WATERMARK_LOGO_PNG_BASE64, "base64");
-  const resizedLogo = await sharp(logoBuffer)
+  let resizedLogo = await sharp(logoBuffer)
     .resize({ width: WATERMARK_LOGO_REFERENCE_WIDTH })
     .ensureAlpha()
+    .png()
     .toBuffer();
+  if (variant === "white") {
+    // Même forme (canal alpha conservé), toutes les couleurs passées en blanc.
+    resizedLogo = await sharp(resizedLogo)
+      .linear([0, 0, 0, 1], [255, 255, 255, 0])
+      .png()
+      .toBuffer();
+  }
   const logoMeta = await sharp(resizedLogo).metadata();
   const logoWidth = logoMeta.width ?? WATERMARK_LOGO_REFERENCE_WIDTH;
   const logoHeight = logoMeta.height ?? Math.round(WATERMARK_LOGO_REFERENCE_WIDTH * 0.41);
@@ -113,19 +127,16 @@ async function buildWatermarkLogoPng(): Promise<Buffer> {
     .toBuffer();
 }
 
-function getWatermarkLogoPng(): Promise<Buffer> {
-  if (!watermarkLogoPngPromise) {
-    watermarkLogoPngPromise = buildWatermarkLogoPng().catch(async (err) => {
-      // Si le rendu de l'ombre échoue pour une raison quelconque, on retombe
-      // sur le logo nu sans ombre plutôt que de casser le téléchargement.
-      console.error("watermark shadow render failed, falling back to flat logo", err);
-      return sharp(Buffer.from(WATERMARK_LOGO_PNG_BASE64, "base64"))
-        .resize({ width: WATERMARK_LOGO_REFERENCE_WIDTH })
-        .png()
-        .toBuffer();
-    });
-  }
-  return watermarkLogoPngPromise;
+function getWatermarkLogoPng(variant: WatermarkVariant): Promise<Buffer> {
+  return (watermarkLogoPngPromises[variant] ??= buildWatermarkLogoPng(variant).catch(async (err) => {
+    // Si le rendu de l'ombre échoue pour une raison quelconque, on retombe
+    // sur le logo nu sans ombre plutôt que de casser le téléchargement.
+    console.error("watermark shadow render failed, falling back to flat logo", err);
+    return sharp(Buffer.from(WATERMARK_LOGO_PNG_BASE64, "base64"))
+      .resize({ width: WATERMARK_LOGO_REFERENCE_WIDTH })
+      .png()
+      .toBuffer();
+  }));
 }
 
 /**
@@ -144,7 +155,7 @@ export async function applyWatermark(original: Buffer): Promise<Buffer> {
   const imageWidth = (swapped ? metadata.height : metadata.width) ?? 1600;
   const imageHeight = (swapped ? metadata.width : metadata.height) ?? 1200;
 
-  const basePng = await getWatermarkLogoPng();
+  const basePng = await getWatermarkLogoPng("color");
   // Le logo lui-même doit faire 18 % de la largeur : on compense la marge
   // transparente ajoutée autour de lui pour l'ombre.
   const canvasWidth = (await sharp(basePng).metadata()).width ?? WATERMARK_LOGO_REFERENCE_WIDTH;
@@ -158,9 +169,28 @@ export async function applyWatermark(original: Buffer): Promise<Buffer> {
   const left = Math.max(0, imageWidth - (logoMeta.width ?? logoTargetWidth) - margin);
   const top = Math.max(0, imageHeight - (logoMeta.height ?? 0) - margin);
 
+  // Luminosité de la zone de la photo que le logo va recouvrir.
+  const upright = await sharp(original).rotate().toBuffer();
+  const region = await sharp(upright)
+    .extract({
+      left,
+      top,
+      width: Math.min(logoMeta.width ?? logoTargetWidth, imageWidth - left),
+      height: Math.min(logoMeta.height ?? 1, imageHeight - top),
+    })
+    .greyscale()
+    .toBuffer();
+  const brightness = (await sharp(region).stats()).channels[0].mean;
+  const finalLogo =
+    brightness >= WATERMARK_LIGHT_BACKGROUND_MIN
+      ? logoBuffer
+      : await sharp(await getWatermarkLogoPng("white"))
+          .resize({ width: logoTargetWidth })
+          .toBuffer();
+
   return sharp(original)
     .rotate()
-    .composite([{ input: logoBuffer, left, top }])
+    .composite([{ input: finalLogo, left, top }])
     .jpeg({ quality: 92 })
     .toBuffer();
 }
