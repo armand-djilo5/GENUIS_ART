@@ -7,6 +7,7 @@ import { Download, Share2 } from "lucide-react";
 import { saveAllToDevice, fetchAndSave, fetchAndShare } from "@/lib/save-to-device";
 import type { GuestPhotoResult } from "@/lib/guests";
 import { FeedbackPrompt } from "./FeedbackPrompt";
+import { ContactCard } from "./ContactCard";
 
 interface PhotoResultsProps {
   eventSlug: string;
@@ -146,6 +147,7 @@ export function PhotoResults({
       )}
 
       <FeedbackPrompt eventSlug={eventSlug} />
+      <ContactCard />
 
       {pendingPhotoCount > 0 && (
         <p

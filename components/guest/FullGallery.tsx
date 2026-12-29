@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ContactCard } from "./ContactCard";
 
 interface GalleryPhoto {
   photoId: string;
@@ -57,6 +58,7 @@ export function FullGallery({ eventSlug, eventName }: FullGalleryProps) {
       </header>
 
       <div className="mx-auto max-w-6xl px-4 pb-10">
+        <ContactCard />
         {loading && photos.length === 0 && (
           <p className="mb-4 text-[16px] leading-6 text-muted" role="status">
             Chargement…

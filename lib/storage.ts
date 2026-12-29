@@ -11,6 +11,9 @@ export function storagePaths(eventId: string, photoId: string) {
     original: `original/${eventId}/${photoId}.jpg`,
     preview: `preview/${eventId}/${photoId}.webp`,
     thumb: `thumb/${eventId}/${photoId}.webp`,
+    // Variante filigranée, générée paresseusement au premier téléchargement
+    // (voir app/api/events/[slug]/photos/[photoId]/download) puis réutilisée.
+    download: `download/${eventId}/${photoId}.jpg`,
   };
 }
 
@@ -86,7 +89,7 @@ export async function getSignedUrl(path: string, expiresInSeconds = 300): Promis
 
 /** Supprime tous les fichiers d'un événement (appelé avant la suppression SQL à J+30). */
 export async function deleteEventFolder(eventId: string) {
-  for (const prefix of ["original", "preview", "thumb"]) {
+  for (const prefix of ["original", "preview", "thumb", "download"]) {
     const folder = `${prefix}/${eventId}`;
     const { data: files } = await supabaseAdmin.storage.from(STORAGE_BUCKET).list(folder);
     if (files && files.length > 0) {
@@ -101,5 +104,5 @@ export async function deletePhotoFiles(eventId: string, photoId: string) {
   const paths = storagePaths(eventId, photoId);
   await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
-    .remove([paths.original, paths.preview, paths.thumb]);
+    .remove([paths.original, paths.preview, paths.thumb, paths.download]);
 }
