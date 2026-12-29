@@ -13,7 +13,9 @@ export function storagePaths(eventId: string, photoId: string) {
     thumb: `thumb/${eventId}/${photoId}.webp`,
     // Variante filigranée, générée paresseusement au premier téléchargement
     // (voir app/api/events/[slug]/photos/[photoId]/download) puis réutilisée.
-    download: `download/${eventId}/${photoId}.jpg`,
+    // "-v2" : à changer quand le filigrane change, pour ne pas resservir
+    // les anciennes versions en cache.
+    download: `download/${eventId}/${photoId}-v2.jpg`,
   };
 }
 
@@ -104,5 +106,5 @@ export async function deletePhotoFiles(eventId: string, photoId: string) {
   const paths = storagePaths(eventId, photoId);
   await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
-    .remove([paths.original, paths.preview, paths.thumb, paths.download]);
+    .remove([paths.original, paths.preview, paths.thumb, paths.download, `download/${eventId}/${photoId}.jpg`]);
 }
