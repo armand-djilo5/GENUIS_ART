@@ -1,4 +1,5 @@
 import { supabaseAdmin, STORAGE_BUCKET } from "./supabase-admin";
+import { isR2Enabled, r2Download, r2List, r2Remove, r2SignedUrl, r2Upload } from "./r2";
 
 const EVENT_COVERS_BUCKET = "event-covers";
 
@@ -47,6 +48,8 @@ export async function deleteEventCover(eventId: string): Promise<void> {
 }
 
 export async function uploadToStorage(path: string, buffer: Buffer, contentType: string) {
+  if (isR2Enabled()) return r2Upload(path, buffer, contentType);
+
   const { error } = await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
     .upload(path, buffer, { contentType, upsert: true });
@@ -57,6 +60,8 @@ export async function uploadToStorage(path: string, buffer: Buffer, contentType:
 }
 
 export async function downloadFromStorage(path: string): Promise<Buffer> {
+  if (isR2Enabled()) return r2Download(path);
+
   const { data, error } = await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
     .download(path);
@@ -78,6 +83,8 @@ export function getPublicUrl(path: string): string {
  * public permanent aux originaux haute définition).
  */
 export async function getSignedUrl(path: string, expiresInSeconds = 300): Promise<string> {
+  if (isR2Enabled()) return r2SignedUrl(path, expiresInSeconds);
+
   const { data, error } = await supabaseAdmin.storage
     .from(STORAGE_BUCKET)
     .createSignedUrl(path, expiresInSeconds);
@@ -93,6 +100,10 @@ export async function getSignedUrl(path: string, expiresInSeconds = 300): Promis
 export async function deleteEventFolder(eventId: string) {
   for (const prefix of ["original", "preview", "thumb", "download"]) {
     const folder = `${prefix}/${eventId}`;
+    if (isR2Enabled()) {
+      await r2Remove(await r2List(`${folder}/`));
+      continue;
+    }
     const { data: files } = await supabaseAdmin.storage.from(STORAGE_BUCKET).list(folder);
     if (files && files.length > 0) {
       const paths = files.map((f) => `${folder}/${f.name}`);
@@ -104,7 +115,15 @@ export async function deleteEventFolder(eventId: string) {
 
 export async function deletePhotoFiles(eventId: string, photoId: string) {
   const paths = storagePaths(eventId, photoId);
-  await supabaseAdmin.storage
-    .from(STORAGE_BUCKET)
-    .remove([paths.original, paths.preview, paths.thumb, paths.download, `download/${eventId}/${photoId}.jpg`, `download/${eventId}/${photoId}-v2.jpg`]);
+  const files = [
+    paths.original,
+    paths.preview,
+    paths.thumb,
+    paths.download,
+    `download/${eventId}/${photoId}.jpg`,
+    `download/${eventId}/${photoId}-v2.jpg`,
+  ];
+  if (isR2Enabled()) return r2Remove(files);
+
+  await supabaseAdmin.storage.from(STORAGE_BUCKET).remove(files);
 }
