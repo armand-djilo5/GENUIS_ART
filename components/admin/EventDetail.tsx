@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, Download } from "lucide-react";
+import { ChevronLeft, Download, Trash2 } from "lucide-react";
 import { UploadZone } from "./UploadZone";
 import { PhotoGrid } from "./PhotoGrid";
 import type { EventRow, PhotoRow } from "@/types/database";
@@ -25,11 +26,16 @@ interface Stats {
 }
 
 export function EventDetail({ eventSlug }: { eventSlug: string }) {
+  const router = useRouter();
   const [event, setEvent] = useState<EventRow | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [photos, setPhotos] = useState<AdminPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
@@ -76,6 +82,23 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
     }, 4000);
     return () => clearInterval(id);
   }, [eventSlug, photos]);
+
+  async function handleDeleteEvent() {
+    if (!event) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/admin/events/${eventSlug}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data.error === "string" ? data.error : "Échec de la suppression.");
+      }
+      router.push("/admin");
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Erreur inconnue.");
+      setDeleting(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -188,6 +211,70 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
             setStats((s) => (s ? { ...s, photoCount: s.photoCount - 1 } : s));
           }}
         />
+      </section>
+
+      <section className="mt-12 rounded-card border border-error/30 bg-error/5 p-4 sm:p-6">
+        <h2 className="font-sans text-[18px] font-semibold leading-7 text-error">
+          Zone de danger
+        </h2>
+        <p className="mt-1 max-w-xl text-[14px] leading-5 text-muted">
+          Supprime définitivement cet événement : toutes les photos, les visages indexés, les
+          invités et leurs correspondances sont effacés. Cette action est irréversible.
+        </p>
+
+        {!confirmingDelete ? (
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmingDelete(true);
+              setDeleteError(null);
+              setConfirmText("");
+            }}
+            className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-card border border-error px-4 text-[14px] font-semibold leading-5 text-error transition-colors hover:bg-error hover:text-white"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            Supprimer l&apos;événement
+          </button>
+        ) : (
+          <div className="mt-4 max-w-md">
+            <label htmlFor="confirm-delete-event" className="text-[14px] leading-5 text-muted">
+              Pour confirmer, tapez le nom de l&apos;événement (<strong>{event.name}</strong>) :
+            </label>
+            <input
+              id="confirm-delete-event"
+              type="text"
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              className="mt-2 w-full rounded-card border border-border px-3 py-2 text-[16px] leading-6"
+              disabled={deleting}
+              autoFocus
+            />
+            {deleteError && (
+              <p className="mt-2 text-[14px] leading-5 text-error" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={handleDeleteEvent}
+                disabled={deleting || confirmText.trim() !== event.name}
+                className="inline-flex min-h-12 items-center gap-2 rounded-card bg-error px-4 text-[14px] font-semibold leading-5 text-white transition-opacity disabled:opacity-40"
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                {deleting ? "Suppression…" : "Confirmer la suppression"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(false)}
+                disabled={deleting}
+                className="button-secondary"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

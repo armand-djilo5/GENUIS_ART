@@ -67,38 +67,49 @@ button:disabled {
 
   .photo-card__actions {
     position: absolute;
-    inset: auto 0 0;
+    inset: auto 6px 6px auto;
     display: flex;
     flex-direction: row;
-    gap: 8px;
-    padding: 8px;
+    gap: 6px;
   }
 
   .photo-card__action {
-    min-width: 0;
-    flex: 1;
-    padding-inline: 6px;
-    text-align: center;
-    white-space: nowrap;
-    font-size: 13px;
-    gap: 4px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    border: none;
+    background: rgba(17, 17, 17, 0.55);
+    color: #ffffff;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .photo-card__action:hover {
+    background: rgba(17, 17, 17, 0.75);
+  }
+
+  .photo-card__action:active {
+    transform: scale(0.94);
+  }
+
+  .photo-card__action-icon {
+    pointer-events: none;
   }
 
   @media (max-width: 359px) {
     .photo-card__actions {
+      inset: auto 4px 4px auto;
       gap: 4px;
-      padding: 4px;
     }
 
     .photo-card__action {
-      padding-inline: 2px;
-      font-size: 10px;
-    }
-
-    .photo-card__action-icon {
-      display: none;
+      width: 30px;
+      height: 30px;
     }
   }
 

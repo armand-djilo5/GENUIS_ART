@@ -181,21 +181,25 @@ export function PhotoResults({
                 type="button"
                 onClick={() => handleShare(photo.photoId)}
                 disabled={sharingOne === photo.photoId}
-                className="button-secondary photo-card__action disabled:opacity-60"
-                aria-label="Partager cette photo"
+                className="photo-card__action disabled:opacity-60"
+                aria-label={
+                  sharingOne === photo.photoId ? "Préparation du partage…" : "Partager cette photo"
+                }
+                title="Partager"
               >
-                <Share2 className="photo-card__action-icon" size={15} aria-hidden="true" />
-                {sharingOne === photo.photoId ? "Préparation…" : "Partager"}
+                <Share2 className="photo-card__action-icon" size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveOne(photo.photoId)}
                 disabled={savingOne === photo.photoId}
-                className="button-secondary photo-card__action disabled:opacity-60"
-                aria-label="Enregistrer cette photo"
+                className="photo-card__action disabled:opacity-60"
+                aria-label={
+                  savingOne === photo.photoId ? "Enregistrement en cours…" : "Enregistrer cette photo"
+                }
+                title="Enregistrer"
               >
-                <Download className="photo-card__action-icon" size={15} aria-hidden="true" />
-                {savingOne === photo.photoId ? "…" : "Enregistrer"}
+                <Download className="photo-card__action-icon" size={16} aria-hidden="true" />
               </button>
             </div>
           </div>

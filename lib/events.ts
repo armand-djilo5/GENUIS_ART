@@ -1,5 +1,6 @@
 import { supabaseAdmin, DEFAULT_EVENT_TTL_DAYS } from "./supabase-admin";
 import { createEventCollection, deleteEventCollection } from "./rekognition";
+import { deleteEventFolder } from "./storage";
 import type { EventRow } from "@/types/database";
 
 export async function getEventBySlug(slug: string): Promise<EventRow | null> {
@@ -125,6 +126,44 @@ export async function getEventStats(eventId: string): Promise<EventStats> {
     averageRating,
     feedbackCount: Number(engagement.feedback_count),
   };
+}
+
+/**
+ * Supprime définitivement un événement : fichiers Storage (originaux,
+ * aperçus, vignettes, téléchargements filigranés, couverture), collection
+ * Rekognition, puis la ligne SQL (les photos/invités/correspondances
+ * associés sont supprimés en cascade par la base, voir
+ * supabase/migrations/0001_init.sql). Best-effort sur le nettoyage externe :
+ * une erreur de Storage ou de Rekognition ne doit pas empêcher la
+ * suppression de l'événement, mais est renvoyée pour information.
+ */
+export async function deleteEvent(event: EventRow): Promise<{ warnings: string[] }> {
+  const warnings: string[] = [];
+
+  try {
+    await deleteEventFolder(event.id);
+  } catch (error) {
+    warnings.push(
+      `Fichiers non entièrement supprimés : ${error instanceof Error ? error.message : "erreur inconnue"}`
+    );
+  }
+
+  if (event.rekognition_collection_id) {
+    try {
+      await deleteEventCollection(event.rekognition_collection_id);
+    } catch (error) {
+      warnings.push(
+        `Collection Rekognition non supprimée : ${error instanceof Error ? error.message : "erreur inconnue"}`
+      );
+    }
+  }
+
+  const { error: deleteError } = await supabaseAdmin.from("events").delete().eq("id", event.id);
+  if (deleteError) {
+    throw new Error(`Échec de la suppression de l'événement : ${deleteError.message}`);
+  }
+
+  return { warnings };
 }
 
 export function daysRemaining(expiresAt: string): number {

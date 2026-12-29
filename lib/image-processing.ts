@@ -45,73 +45,114 @@ export async function generateEventCover(original: Buffer): Promise<Buffer> {
 }
 
 /**
- * Badge filigrane : le vrai logo GeniusArt (pictogramme + mot-dicté, voir
- * lib/watermark-logo.ts) posé sur une pastille blanche semi-transparente,
- * pour rester lisible sur n'importe quelle photo, claire ou sombre. Rendu
- * une seule fois en PNG puis mis en cache en mémoire : le composite final
- * par photo ne fait que le redimensionner et le superposer.
+ * Logo filigrane : le vrai logo GeniusArt (fond transparent, voir
+ * lib/watermark-logo.ts), posé nu sur la photo — sans pastille derrière —
+ * avec une ombre portée douce pour rester lisible sur n'importe quel fond,
+ * clair ou sombre. Rendu une seule fois en PNG (logo + ombre déjà fusionnés,
+ * à une largeur de référence confortable) puis mis en cache en mémoire : le
+ * composite final par photo ne fait que le redimensionner et le superposer.
  */
-const WATERMARK_BADGE_WIDTH = 760;
-const WATERMARK_PADDING_RATIO = 0.09;
+const WATERMARK_LOGO_REFERENCE_WIDTH = 900;
+const WATERMARK_SHADOW_BLUR = 10;
+const WATERMARK_SHADOW_OFFSET = 4;
+const WATERMARK_SHADOW_OPACITY = 0.45;
 
-let watermarkBadgePngPromise: Promise<Buffer> | null = null;
+let watermarkLogoPngPromise: Promise<Buffer> | null = null;
 
-async function buildWatermarkBadgePng(): Promise<Buffer> {
+async function buildWatermarkLogoPng(): Promise<Buffer> {
   const logoBuffer = Buffer.from(WATERMARK_LOGO_PNG_BASE64, "base64");
-  const logoMeta = await sharp(logoBuffer).metadata();
-  const logoAspect = (logoMeta.width ?? 900) / (logoMeta.height ?? 372);
+  const resizedLogo = await sharp(logoBuffer)
+    .resize({ width: WATERMARK_LOGO_REFERENCE_WIDTH })
+    .ensureAlpha()
+    .toBuffer();
+  const logoMeta = await sharp(resizedLogo).metadata();
+  const logoWidth = logoMeta.width ?? WATERMARK_LOGO_REFERENCE_WIDTH;
+  const logoHeight = logoMeta.height ?? Math.round(WATERMARK_LOGO_REFERENCE_WIDTH * 0.41);
 
-  const padding = Math.round(WATERMARK_BADGE_WIDTH * WATERMARK_PADDING_RATIO);
-  const logoWidth = WATERMARK_BADGE_WIDTH - padding * 2;
-  const logoHeight = Math.round(logoWidth / logoAspect);
-  const badgeHeight = logoHeight + padding * 2;
+  // Silhouette noire opaque ayant exactement la forme du logo (son canal
+  // alpha réutilisé comme masque), floutée puis assombrie à ~45% : une ombre
+  // portée légère, sans jamais ajouter de fond/pastille visible.
+  const logoAlpha = await sharp(resizedLogo).ensureAlpha().extractChannel("alpha").raw().toBuffer();
+  const blackSilhouette = await sharp({
+    create: { width: logoWidth, height: logoHeight, channels: 3, background: { r: 0, g: 0, b: 0 } },
+  })
+    .joinChannel(logoAlpha, { raw: { width: logoWidth, height: logoHeight, channels: 1 } })
+    .png()
+    .toBuffer();
 
-  const resizedLogo = await sharp(logoBuffer).resize({ width: logoWidth }).toBuffer();
+  const blurredShadow = await sharp(blackSilhouette)
+    .blur(WATERMARK_SHADOW_BLUR)
+    .composite([
+      {
+        input: Buffer.from(
+          `<svg width="${logoWidth}" height="${logoHeight}"><rect width="100%" height="100%" fill="black" fill-opacity="${WATERMARK_SHADOW_OPACITY}"/></svg>`
+        ),
+        blend: "dest-in",
+      },
+    ])
+    .png()
+    .toBuffer();
 
-  const pill = Buffer.from(
-    `<svg width="${WATERMARK_BADGE_WIDTH}" height="${badgeHeight}" viewBox="0 0 ${WATERMARK_BADGE_WIDTH} ${badgeHeight}" xmlns="http://www.w3.org/2000/svg">
-      <rect x="0" y="0" width="${WATERMARK_BADGE_WIDTH}" height="${badgeHeight}" rx="${Math.round(
-        badgeHeight * 0.16
-      )}" fill="#ffffff" fill-opacity="0.88" />
-    </svg>`
-  );
+  const pad = WATERMARK_SHADOW_BLUR;
+  const canvasWidth = logoWidth + WATERMARK_SHADOW_OFFSET + pad * 2;
+  const canvasHeight = logoHeight + WATERMARK_SHADOW_OFFSET + pad * 2;
 
-  return sharp(pill)
-    .composite([{ input: resizedLogo, left: padding, top: padding }])
+  return sharp({
+    create: {
+      width: canvasWidth,
+      height: canvasHeight,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite([
+      { input: blurredShadow, left: pad + WATERMARK_SHADOW_OFFSET, top: pad + WATERMARK_SHADOW_OFFSET },
+      { input: resizedLogo, left: pad, top: pad },
+    ])
     .png()
     .toBuffer();
 }
 
-function getWatermarkBadgePng(): Promise<Buffer> {
-  if (!watermarkBadgePngPromise) {
-    watermarkBadgePngPromise = buildWatermarkBadgePng();
+function getWatermarkLogoPng(): Promise<Buffer> {
+  if (!watermarkLogoPngPromise) {
+    watermarkLogoPngPromise = buildWatermarkLogoPng().catch(async (err) => {
+      // Si le rendu de l'ombre échoue pour une raison quelconque, on retombe
+      // sur le logo nu sans ombre plutôt que de casser le téléchargement.
+      console.error("watermark shadow render failed, falling back to flat logo", err);
+      return sharp(Buffer.from(WATERMARK_LOGO_PNG_BASE64, "base64"))
+        .resize({ width: WATERMARK_LOGO_REFERENCE_WIDTH })
+        .png()
+        .toBuffer();
+    });
   }
-  return watermarkBadgePngPromise;
+  return watermarkLogoPngPromise;
 }
 
 /**
- * Applique le filigrane GeniusArt en bas à droite, taille proportionnelle à
- * l'image (30% de la largeur, borné entre 220 et 760px). Utilisé uniquement
- * sur la variante téléchargée (voir lib/storage.ts : storagePaths().download),
- * jamais sur l'aperçu/la vignette affichés dans l'app.
+ * Applique le filigrane GeniusArt en bas à droite : le logo nu (fond
+ * transparent), sans pastille, à une taille discrète proportionnelle à
+ * l'image (15% de la largeur, bornée entre 110 et 420px). Utilisé
+ * uniquement sur la variante téléchargée (voir lib/storage.ts :
+ * storagePaths().download), jamais sur l'aperçu/la vignette affichés dans
+ * l'app.
  */
 export async function applyWatermark(original: Buffer): Promise<Buffer> {
   const metadata = await sharp(original).rotate().metadata();
   const imageWidth = metadata.width ?? 1600;
   const imageHeight = metadata.height ?? 1200;
 
-  const badgeTargetWidth = Math.round(Math.min(Math.max(imageWidth * 0.3, 220), 760));
-  const basePng = await getWatermarkBadgePng();
-  const badgeBuffer = await sharp(basePng).resize({ width: badgeTargetWidth }).toBuffer();
-  const badgeMeta = await sharp(badgeBuffer).metadata();
+  const logoTargetWidth = Math.round(Math.min(Math.max(imageWidth * 0.15, 110), 420));
+  const basePng = await getWatermarkLogoPng();
+  const logoBuffer = await sharp(basePng).resize({ width: logoTargetWidth }).toBuffer();
+  const logoMeta = await sharp(logoBuffer).metadata();
 
-  const margin = Math.round(imageWidth * 0.02);
-  const left = Math.max(0, imageWidth - (badgeMeta.width ?? badgeTargetWidth) - margin);
-  const top = Math.max(0, imageHeight - (badgeMeta.height ?? 0) - margin);
+  const margin = Math.round(imageWidth * 0.025);
+  const left = Math.max(0, imageWidth - (logoMeta.width ?? logoTargetWidth) - margin);
+  const top = Math.max(0, imageHeight - (logoMeta.height ?? 0) - margin);
 
   return sharp(original)
     .rotate()
-    .composite([{ input: badgeBuffer, left, top }])
+    .composite([{ input: logoBuffer, left, top }])
     .jpeg({ quality: 92 })
     .toBuffer();
 }

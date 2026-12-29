@@ -1,6 +1,25 @@
 "use client";
 
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail } from "lucide-react";
+
+/**
+ * Icône WhatsApp (silhouette combiné-dans-bulle, reconnaissable) : lucide-react
+ * ne fournit pas de logos de marque, donc on dessine le glyphe nous-mêmes au
+ * lieu d'une bulle de discussion générique.
+ */
+function WhatsAppIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.77.46 3.45 1.27 4.9L2 22l5.25-1.38a9.96 9.96 0 0 0 4.79 1.22h.01c5.52 0 10-4.48 10-10s-4.48-9.84-10.02-9.84Zm5.86 14.17c-.25.7-1.24 1.29-1.98 1.44-.53.11-1.22.2-3.55-.76-2.98-1.23-4.9-4.24-5.05-4.44-.15-.2-1.2-1.6-1.2-3.05 0-1.45.76-2.17 1.03-2.46.27-.3.6-.37.8-.37.2 0 .4 0 .57.01.18.01.43-.07.68.52.25.6.85 2.07.93 2.22.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.6.17.3.76 1.26 1.64 2.04 1.13 1 2.08 1.32 2.38 1.47.3.15.47.13.65-.08.18-.2.76-.89.96-1.2.2-.3.4-.25.68-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.08.13.08.74-.17 1.44Z" />
+    </svg>
+  );
+}
 
 // Coordonnées publiques du photographe, affichées aux invités. Variables
 // "NEXT_PUBLIC_" car ce composant tourne côté navigateur : elles doivent
@@ -44,9 +63,9 @@ export function ContactCard() {
             href={whatsAppHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="button-secondary inline-flex items-center gap-2"
+            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-[14px] font-semibold leading-5 text-white transition-opacity hover:opacity-90"
           >
-            <MessageCircle size={16} aria-hidden="true" />
+            <WhatsAppIcon size={16} />
             WhatsApp
           </a>
         )}
