@@ -4,8 +4,8 @@ interface BrandLogoProps {
   className?: string;
 }
 
-// Logo officiel fourni par l'utilisateur (public/brand/image.png), affiché tel
-// quel et agrandi pour être très visible par l'admin et les invités.
+// Logo officiel fourni par l'utilisateur (public/brand/logo.png, marges
+// transparentes rognées), agrandi pour être très visible par l'admin et les invités.
 export function BrandLogo({ className = "" }: BrandLogoProps) {
   return (
     <span
@@ -14,11 +14,11 @@ export function BrandLogo({ className = "" }: BrandLogoProps) {
       className={`inline-flex items-center ${className}`}
     >
       <Image
-        src="/brand/image.png"
+        src="/brand/logo.png"
         alt="GeniusArt"
-        width={1307}
-        height={924}
-        className="h-12 w-auto shrink-0 sm:h-16"
+        width={1874}
+        height={890}
+        className="h-14 w-auto shrink-0 sm:h-20"
         priority
       />
     </span>

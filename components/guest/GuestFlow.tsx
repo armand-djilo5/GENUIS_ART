@@ -247,7 +247,10 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
 function CenteredMessage({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-screen items-center bg-guest-bg px-4 text-[16px] leading-6 text-muted">
-      <div className="surface-card mx-auto w-full max-w-lg p-6">{children}</div>
+      <div className="surface-card mx-auto w-full max-w-lg p-6">
+        <BrandLogo className="mb-5" />
+        {children}
+      </div>
     </main>
   );
 }
