@@ -138,35 +138,42 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
 
   return (
     <div className="min-h-screen bg-guest-bg text-ink">
-      <header className="mx-auto w-full max-w-6xl border-b border-border bg-white px-4 pb-6 pt-8">
-        <BrandLogo className="mb-5" />
+      <div className="topbar">
+        <div className="mx-auto flex max-w-6xl justify-center px-5 py-3">
+          <BrandLogo />
+        </div>
+      </div>
+      <header className={step === "results" || step === "capture" ? "hero hero--compact" : "hero"}>
         {event?.coverImageUrl && (
-          <div className="relative aspect-video overflow-hidden rounded-card bg-surface">
+          <>
             <Image
               src={event.coverImageUrl}
               alt=""
               fill
-              sizes="(max-width: 1152px) 100vw, 1152px"
-              className="object-cover"
+              sizes="100vw"
+              className="appear object-cover"
               unoptimized
             />
-          </div>
+            <div className="hero__shade" />
+          </>
         )}
-        <h1 className="mt-4 font-sans text-[28px] font-semibold leading-10">
-          {event?.name}
-        </h1>
-        {event && event.daysRemaining <= 30 && (
-          <p className="mt-2 text-[14px] leading-5 text-muted">
-            Accès disponible encore {event.daysRemaining} jour{event.daysRemaining > 1 ? "s" : ""}
-          </p>
-        )}
+        <div className="hero__content appear">
+          <h1 className="display max-w-3xl text-[38px] leading-[1.08] sm:text-[60px]">
+            {event?.name}
+          </h1>
+          {event && event.daysRemaining <= 30 && (
+            <p className="mt-4 text-[15px] leading-6 text-white/85">
+              Accès disponible encore {event.daysRemaining} jour{event.daysRemaining > 1 ? "s" : ""}
+            </p>
+          )}
+        </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pb-14 pt-4">
         {step === "processing" && (
-          <section className="surface-card mt-6 w-full max-w-xl p-4 sm:p-8">
-            <p className="mb-4 text-[14px] leading-5 text-accent">Préparation de la galerie</p>
-            <h2 className="font-sans text-[20px] font-semibold leading-7">
+          <section className="surface-card appear mt-4 w-full max-w-2xl p-6 text-center sm:p-10">
+            <p className="mb-3 text-[14px] font-medium leading-5 text-brand">Préparation de la galerie</p>
+            <h2 className="display text-[26px] leading-tight sm:text-[32px]">
               Les photos sont en cours d&apos;analyse.
             </h2>
             <p className="mt-4 text-[16px] leading-6 text-muted">
@@ -177,13 +184,13 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="button-primary button-primary-guest mt-6"
+              className="button-primary button-primary-guest mt-6 w-full"
             >
               Actualiser
             </button>
             <Link
               href={`/e/${eventSlug}/gallery`}
-              className="button-secondary mt-3"
+              className="button-secondary mt-3 w-full"
             >
               Parcourir toutes les photos
             </Link>
@@ -191,9 +198,9 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
         )}
 
         {step === "consent" && (
-          <section className="surface-card mt-6 w-full max-w-xl p-4 sm:p-8">
-            <p className="mb-4 text-[14px] leading-5 text-accent">Votre galerie personnelle</p>
-            <h2 className="font-sans text-[20px] font-semibold leading-7">
+          <section className="surface-card appear mt-4 w-full max-w-2xl p-6 text-center sm:p-10">
+            <p className="mb-3 text-[14px] font-medium leading-5 text-brand">Votre galerie personnelle</p>
+            <h2 className="display text-[26px] leading-tight sm:text-[32px]">
               Retrouvez les moments où vous apparaissez.
             </h2>
             <p className="mt-4 text-[16px] leading-6 text-muted">
@@ -201,7 +208,7 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
               jusqu&apos;à la fermeture de l&apos;événement, puis supprimée. Le selfie lui-même
               n&apos;est jamais conservé.
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <button
                 type="button"
                 onClick={() => setStep("capture")}
@@ -246,8 +253,8 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
 
 function CenteredMessage({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center bg-guest-bg px-4 text-[16px] leading-6 text-muted">
-      <div className="surface-card mx-auto w-full max-w-lg p-6">
+    <main className="flex min-h-screen items-center bg-mist px-4 text-[16px] leading-6 text-muted">
+      <div className="surface-card appear mx-auto flex w-full max-w-lg flex-col items-center p-8 text-center">
         <BrandLogo className="mb-5" />
         {children}
       </div>

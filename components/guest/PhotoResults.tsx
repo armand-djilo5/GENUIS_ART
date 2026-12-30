@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { Download, Share2 } from "lucide-react";
+import { Download, Images, RefreshCw } from "lucide-react";
 import { saveAllToDevice, fetchAndSave, fetchAndShare } from "@/lib/save-to-device";
 import type { GuestPhotoResult } from "@/lib/guests";
 import { FeedbackPrompt } from "./FeedbackPrompt";
 import { ContactCard } from "./ContactCard";
+import { PhotoMosaic } from "@/components/ui/PhotoMosaic";
 
 interface PhotoResultsProps {
   eventSlug: string;
@@ -118,95 +118,52 @@ export function PhotoResults({
   }
 
   return (
-    <div className="w-full pb-28">
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 className="font-sans text-[20px] font-semibold leading-7">
+    <div className="appear w-full pb-28 pt-4">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h2 className="display text-[30px] leading-tight sm:text-[40px]">
           {photos.length === 1 ? "Votre photo" : `Vos ${photos.length} photos`}
         </h2>
-        <p className="text-[14px] leading-5 text-muted">
-          {photos.length === 1 ? "1 photo au total" : `${photos.length} photos au total`}
-        </p>
-      </div>
-
-      <div className="mb-4 flex flex-wrap gap-3">
-        <button type="button" onClick={onRetry} className="button-secondary">
-          Refaire mon selfie
-        </button>
-        <Link href={`/e/${eventSlug}/gallery`} className="button-secondary">
-          Parcourir toutes les photos
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={onRetry} className="button-secondary">
+            <RefreshCw size={16} aria-hidden="true" />
+            Refaire mon selfie
+          </button>
+          <Link href={`/e/${eventSlug}/gallery`} className="button-secondary">
+            <Images size={16} aria-hidden="true" />
+            Parcourir toutes les photos
+          </Link>
+        </div>
       </div>
 
       {actionMessage && (
-        <p
-          role="status"
-          className="mb-4 rounded-card border border-border bg-white px-4 py-3 text-[14px] leading-5 text-muted"
-        >
+        <p role="status" className="surface-card mb-4 px-4 py-3 text-[14px] leading-5 text-muted">
           {actionMessage}
         </p>
       )}
 
-      <FeedbackPrompt eventSlug={eventSlug} />
-      <ContactCard />
-
       {pendingPhotoCount > 0 && (
-        <p
-          className="mb-4 rounded-card border border-border bg-white px-4 py-3 text-[14px] leading-5 text-muted"
-          role="status"
-        >
+        <p className="surface-card mb-4 px-4 py-3 text-[14px] leading-5 text-muted" role="status">
           {pendingPhotoCount} photo{pendingPhotoCount === 1 ? "" : "s"} de l&apos;événement
           {pendingPhotoCount === 1 ? " est" : " sont"} encore en cours d&apos;analyse. Revenez
           plus tard pour voir les nouvelles correspondances.
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3">
-        {photos.map((photo) => (
-          <div key={photo.photoId} className="photo-card group relative aspect-square overflow-hidden rounded-card border border-border bg-surface transition-shadow hover:shadow-quiet">
-            <Image
-              src={photo.previewUrl}
-              alt=""
-              fill
-              sizes="(max-width: 640px) 50vw, 33vw"
-              className="object-cover"
-              unoptimized
-            />
-            {photo.isNew && (
-              <span className="absolute left-2 top-2 rounded-md bg-accent-light px-2 py-1 text-[14px] leading-5 text-accent">
-                Nouveau
-              </span>
-            )}
-            <div className="photo-card__actions">
-              <button
-                type="button"
-                onClick={() => handleShare(photo.photoId)}
-                disabled={sharingOne === photo.photoId}
-                className="photo-card__action disabled:opacity-60"
-                aria-label={
-                  sharingOne === photo.photoId ? "Préparation du partage…" : "Partager cette photo"
-                }
-                title="Partager"
-              >
-                <Share2 className="photo-card__action-icon" size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSaveOne(photo.photoId)}
-                disabled={savingOne === photo.photoId}
-                className="photo-card__action disabled:opacity-60"
-                aria-label={
-                  savingOne === photo.photoId ? "Enregistrement en cours…" : "Enregistrer cette photo"
-                }
-                title="Enregistrer"
-              >
-                <Download className="photo-card__action-icon" size={16} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        ))}
+      <PhotoMosaic
+        photos={photos}
+        onShare={handleShare}
+        onSave={handleSaveOne}
+        sharingId={sharingOne}
+        savingId={savingOne}
+        message={actionMessage}
+      />
+
+      <div className="mx-auto mt-12 max-w-2xl">
+        <FeedbackPrompt eventSlug={eventSlug} />
+        <ContactCard />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 flex justify-center border-t border-border bg-white px-4 py-4">
+      <div className="fixed inset-x-0 bottom-0 z-10 flex justify-center border-t border-border bg-white/90 px-4 py-4 backdrop-blur">
         <div className="w-full max-w-sm">
           {savingAll && progress && (
             <div className="mb-3" role="status" aria-live="polite">
@@ -221,7 +178,7 @@ export function PhotoResults({
                 aria-valuenow={progress.done}
               >
                 <div
-                  className="h-full bg-accent transition-all"
+                  className="h-full bg-brand transition-all"
                   style={{ width: `${(progress.done / progress.total) * 100}%` }}
                 />
               </div>
@@ -233,6 +190,7 @@ export function PhotoResults({
             disabled={savingAll}
             className="button-primary button-primary-guest w-full"
           >
+            <Download size={17} aria-hidden="true" />
             {savingAll && progress
               ? `Enregistrement… ${progress.done}/${progress.total}`
               : "Tout enregistrer"}

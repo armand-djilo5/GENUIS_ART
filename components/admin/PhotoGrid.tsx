@@ -40,9 +40,9 @@ export function PhotoGrid({ eventSlug, photos, onDeleted }: PhotoGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6">
       {photos.map((photo) => (
-        <div key={photo.id} className="group relative aspect-square overflow-hidden rounded-card border border-border bg-admin-bg">
+        <div key={photo.id} className="group relative aspect-square overflow-hidden rounded-xl bg-accent-light">
           {photo.thumb_url && (
             <Image src={photo.thumb_url} alt="" fill sizes="200px" className="object-cover" unoptimized />
           )}

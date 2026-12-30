@@ -33,16 +33,24 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-admin-bg px-4 py-10 text-ink">
-      <form onSubmit={handleSubmit} className="surface-card w-full max-w-md space-y-6 p-6 sm:p-8">
-        <div className="flex items-center gap-4">
-          <div>
+    <main className="grid min-h-screen bg-mist text-ink lg:grid-cols-[1.1fr_1fr]">
+      <div className="hero !hidden lg:!flex" style={{ "--v-under": "#f4f7fb" } as React.CSSProperties}>
+        <div className="hero__content">
+          <p className="display max-w-md text-[48px] leading-[1.1]">
+            Chaque événement mérite sa galerie.
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-center px-4 py-10">
+      <form onSubmit={handleSubmit} className="surface-card appear w-full max-w-md space-y-6 p-6 sm:p-10">
+        <div className="flex justify-center text-center">
+          <div className="flex flex-col items-center gap-2">
             <BrandLogo />
             <p className="text-[14px] leading-5 text-muted">Espace photographe</p>
           </div>
         </div>
 
-        <h1 className="font-sans text-[28px] font-semibold leading-10">
+        <h1 className="display text-center text-[32px] leading-10">
           Connexion
         </h1>
 
@@ -82,6 +90,7 @@ export default function AdminLoginPage() {
           {loading ? "Connexion…" : "Se connecter"}
         </button>
       </form>
+      </div>
     </main>
   );
 }

@@ -47,7 +47,7 @@ export function ContactCard() {
   if (!whatsAppHref && !hasEmail) return null;
 
   return (
-    <section className="surface-card mb-4 p-4 sm:p-6" aria-labelledby="contact-photographer-title">
+    <section className="surface-card mb-4 p-6 text-center" aria-labelledby="contact-photographer-title">
       <h2
         id="contact-photographer-title"
         className="font-sans text-[16px] font-semibold leading-6"
@@ -57,13 +57,13 @@ export function ContactCard() {
       <p className="mt-1 text-[14px] leading-5 text-muted">
         N&apos;hésitez pas à le contacter directement pour toute question ou proposition.
       </p>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap justify-center gap-3">
         {whatsAppHref && (
           <a
             href={whatsAppHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-[14px] font-semibold leading-5 text-white transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] min-h-12 px-6 py-2 text-[14px] font-semibold leading-5 text-white transition-opacity hover:opacity-90"
           >
             <WhatsAppIcon size={16} />
             WhatsApp

@@ -16,7 +16,7 @@ export default async function ProtectedAdminLayout({
 
   return (
     <div className="min-h-screen bg-admin-bg text-ink">
-      <header className="border-b border-border bg-white">
+      <header className="topbar sticky top-0 z-20">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
           <BrandLogo />
           <LogoutButton />
