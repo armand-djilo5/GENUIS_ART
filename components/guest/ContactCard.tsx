@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, MessageCircle, Phone, X } from "lucide-react";
+import { Mail, MessageCircle, X } from "lucide-react";
 
 /**
  * Icône WhatsApp (silhouette combiné-dans-bulle, reconnaissable) : lucide-react
@@ -38,16 +38,14 @@ const CONTACT_TITLE = "Un événement à immortaliser ?";
 const CONTACT_TEXT = "Contactez GeniusArt pour vos photos et vos créations graphiques.";
 
 function getContacts() {
-  const digits = CONTACT_PHONE.replace(/[^\d]/g, "");
   return {
     whatsAppHref: toWhatsAppHref(CONTACT_PHONE),
-    phoneHref: digits ? `tel:+${digits}` : null,
     emailHref: CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : null,
   };
 }
 
 function ContactLinks() {
-  const { whatsAppHref, phoneHref, emailHref } = getContacts();
+  const { whatsAppHref, emailHref } = getContacts();
   return (
     <div className="mt-4 flex flex-wrap justify-center gap-3">
       {whatsAppHref && (
@@ -59,12 +57,6 @@ function ContactLinks() {
         >
           <WhatsAppIcon size={18} />
           WhatsApp
-        </a>
-      )}
-      {phoneHref && (
-        <a href={phoneHref} className="button-secondary !border-white !bg-white">
-          <Phone size={16} aria-hidden="true" />
-          Appeler
         </a>
       )}
       {emailHref && (
