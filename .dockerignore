@@ -1,0 +1,12 @@
+# Les secrets (.env*) ne doivent jamais entrer dans l'image.
+.env*
+.git
+node_modules
+.next
+coverage
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+.geniusart-debug-distances.html
+Dockerfile
+compose.yaml
