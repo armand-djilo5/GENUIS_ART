@@ -43,9 +43,9 @@ export function EventsDashboard() {
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 py-10 text-ink">
-      <header className="mb-8 flex items-end justify-between gap-4">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-sans text-[28px] font-semibold leading-10">
+          <h1 className="display text-[32px] leading-tight sm:text-[42px]">
             Vos événements
           </h1>
         </div>
@@ -85,16 +85,16 @@ export function EventsDashboard() {
         </div>
       ) : (
         <>
-          <section className="surface-card mb-6 grid gap-4 p-4 sm:grid-cols-2" aria-label="Vue d’ensemble">
+          <section className="mb-8 grid grid-cols-2 gap-6 rounded-2xl bg-night p-6 text-white sm:p-8" aria-label="Vue d’ensemble">
             <div>
-              <p className="text-[14px] leading-5 text-muted">Événements actifs</p>
-              <p className="mt-1 font-sans text-[24px] font-semibold leading-8 text-accent">
+              <p className="text-[14px] leading-5 text-white/70">Événements actifs</p>
+              <p className="display mt-2 text-[44px] leading-none">
                 {events.filter((event) => event.status === "active").length}
               </p>
             </div>
             <div>
-              <p className="text-[14px] leading-5 text-muted">Invités sur tous vos événements</p>
-              <p className="mt-1 font-sans text-[24px] font-semibold leading-8 text-accent">
+              <p className="text-[14px] leading-5 text-white/70">Invités sur tous vos événements</p>
+              <p className="display mt-2 text-[44px] leading-none">
                 {guestCount}
               </p>
             </div>
@@ -104,17 +104,17 @@ export function EventsDashboard() {
               <li key={event.id}>
                 <Link
                   href={`/admin/${event.slug}`}
-                  className="surface-card flex min-h-24 items-center justify-between gap-4 px-4 py-4 transition-colors hover:border-accent"
+                  className="surface-card flex h-full min-h-28 items-center justify-between gap-4 border-l-4 !border-l-brand px-5 py-5 transition-colors hover:!border-accent"
                 >
-                  <div>
-                    <p className="font-sans text-[20px] font-semibold leading-7">
+                  <div className="min-w-0 break-words">
+                    <p className="display text-[22px] leading-7">
                       {event.name}
                     </p>
                     <p className="mt-2 text-[14px] leading-5 text-muted">/e/{event.slug}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-4">
                     <span
-                      className={`rounded-md px-2 py-1 text-[14px] leading-5 ${
+                      className={`whitespace-nowrap rounded-full px-3 py-1 text-[13px] leading-5 ${
                         event.status === "active"
                           ? "bg-accent-light text-accent"
                           : "bg-admin-bg text-muted"

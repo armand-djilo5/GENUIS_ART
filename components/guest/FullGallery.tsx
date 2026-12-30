@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { Download, Share2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { fetchAndSave, fetchAndShare } from "@/lib/save-to-device";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ContactCard } from "./ContactCard";
+import { PhotoMosaic } from "@/components/ui/PhotoMosaic";
 
 interface GalleryPhoto {
   photoId: string;
@@ -77,32 +77,27 @@ export function FullGallery({ eventSlug, eventName }: FullGalleryProps) {
 
   return (
     <main className="min-h-screen bg-guest-bg text-ink">
-      <header className="mx-auto max-w-6xl px-4 pb-6 pt-8">
-        <Link
-          href={`/e/${eventSlug}`}
-          className="mb-5 inline-flex min-h-10 items-center text-[14px] leading-5 text-accent hover:text-accent-dark"
-        >
-          ← Retour
-        </Link>
-        <div className="mb-4">
+      <div className="topbar">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <BrandLogo />
+          <Link href={`/e/${eventSlug}`} className="button-secondary">
+            <ArrowLeft size={17} aria-hidden="true" />
+            Retour
+          </Link>
         </div>
-        <p className="mb-2 text-[14px] leading-5 text-muted">{eventName}</p>
-        <h1 className="font-sans text-[28px] font-semibold leading-10">
-          Galerie complète
-        </h1>
-        <p className="mt-2 text-[16px] leading-6 text-muted">
-          Parcourez l&apos;ensemble des photos de l&apos;événement.
-        </p>
+      </div>
+      <header className="hero hero--compact">
+        <div className="hero__content appear">
+          <h1 className="display text-[34px] leading-[1.1] sm:text-[52px]">{eventName}</h1>
+          <p className="mt-3 text-[16px] leading-6 text-white/80">
+            Galerie complète{total > 0 ? `, ${total} photo${total > 1 ? "s" : ""}` : ""}
+          </p>
+        </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 pb-10">
-        <ContactCard />
+      <div className="mx-auto max-w-6xl px-3 pb-16 pt-8 sm:px-5">
         {actionMessage && (
-          <p
-            role="status"
-            className="mb-4 rounded-card border border-border bg-white px-4 py-3 text-[14px] leading-5 text-muted"
-          >
+          <p role="status" className="surface-card mb-4 px-4 py-3 text-[14px] leading-5 text-muted">
             {actionMessage}
           </p>
         )}
@@ -111,49 +106,14 @@ export function FullGallery({ eventSlug, eventName }: FullGalleryProps) {
             Chargement…
           </p>
         )}
-        <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-3 sm:grid-cols-4">
-          {photos.map((p) => (
-            <div
-              key={p.photoId}
-              className="photo-card relative aspect-square overflow-hidden rounded-card border border-border bg-surface transition-shadow hover:shadow-quiet"
-            >
-              <Image
-                src={p.previewUrl}
-                alt=""
-                fill
-                sizes="(max-width: 640px) 33vw, 25vw"
-                className="object-cover"
-                unoptimized
-              />
-              <div className="photo-card__actions">
-                <button
-                  type="button"
-                  onClick={() => handleShare(p.photoId)}
-                  disabled={sharingOne === p.photoId}
-                  className="photo-card__action disabled:opacity-60"
-                  aria-label={
-                    sharingOne === p.photoId ? "Préparation du partage…" : "Partager cette photo"
-                  }
-                  title="Partager"
-                >
-                  <Share2 className="photo-card__action-icon" size={16} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSaveOne(p.photoId)}
-                  disabled={savingOne === p.photoId}
-                  className="photo-card__action disabled:opacity-60"
-                  aria-label={
-                    savingOne === p.photoId ? "Enregistrement en cours…" : "Enregistrer cette photo"
-                  }
-                  title="Enregistrer"
-                >
-                  <Download className="photo-card__action-icon" size={16} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <PhotoMosaic
+          photos={photos}
+          onShare={handleShare}
+          onSave={handleSaveOne}
+          sharingId={sharingOne}
+          savingId={savingOne}
+          message={actionMessage}
+        />
 
         {photos.length === 0 && !loading && (
           <p className="surface-card mt-4 px-4 py-4 text-[16px] leading-6 text-muted">
@@ -162,17 +122,21 @@ export function FullGallery({ eventSlug, eventName }: FullGalleryProps) {
         )}
 
         {photos.length < total && (
-          <div className="mt-6 flex justify-start">
+          <div className="mt-8 flex justify-center">
             <button
               type="button"
               onClick={() => setPage((p) => p + 1)}
               disabled={loading}
-              className="button-secondary"
+              className="button-secondary min-w-52"
             >
               {loading ? "Chargement…" : "Voir plus"}
             </button>
           </div>
         )}
+
+        <div className="mx-auto mt-12 max-w-2xl">
+          <ContactCard />
+        </div>
       </div>
     </main>
   );

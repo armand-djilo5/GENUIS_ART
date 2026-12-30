@@ -4,33 +4,31 @@ import { BrandLogo } from "@/components/BrandLogo";
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col bg-admin-bg text-ink">
-      <header className="w-full border-b border-border bg-white">
-        <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-4">
+    <main className="flex min-h-screen flex-col bg-white text-ink">
+      <header className="topbar">
+        <div className="mx-auto flex w-full max-w-6xl items-center px-5 py-3">
           <BrandLogo />
         </div>
       </header>
 
-      <section className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-16">
-        <div className="max-w-xl">
-          <p className="mb-4 text-[14px] font-medium leading-5 text-muted">
-            Photographies d’événement
-          </p>
-          <h1 className="font-sans text-[36px] font-semibold leading-[52px]">
+      <section className="hero flex-1">
+        <div className="hero__content appear !pb-24 text-center">
+          <p className="mb-5 text-[16px] leading-6 text-white/75">Photographies d’événement</p>
+          <h1 className="display mx-auto max-w-3xl text-[42px] leading-[1.08] sm:text-[72px]">
             Les beaux moments, retrouvés simplement.
           </h1>
-          <p className="mt-6 max-w-lg text-[16px] leading-6 text-muted">
+          <p className="mx-auto mt-6 max-w-lg text-[17px] leading-7 text-white/80">
             Un espace élégant pour organiser vos événements et retrouver les photos qui comptent.
           </p>
-          <Link href="/admin" className="button-primary mt-8">
+          <Link href="/admin" className="lightbox__button lightbox__button--solid mt-9 font-medium">
             Accéder à mon espace
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
       </section>
 
-      <footer className="mx-auto w-full max-w-6xl border-t border-border px-4 pt-4 text-[14px] leading-5 text-muted">
-        GeniusArt
+      <footer className="mx-auto w-full max-w-6xl px-5 py-5 text-center text-[14px] leading-5 text-muted">
+        GeniusArt, communication et création graphique
       </footer>
     </main>
   );

@@ -152,7 +152,7 @@ export function UploadZone({ eventSlug, onUploaded }: UploadZoneProps) {
             inputRef.current?.click();
           }
         }}
-        className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-4 rounded-card border border-dashed border-border bg-white px-4 py-6 text-center text-[16px] leading-6 text-muted transition-colors hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="flex min-h-48 cursor-pointer flex-col items-center justify-center gap-4 rounded-card border-2 border-dashed border-brand/35 bg-mist px-4 py-6 text-center text-[16px] leading-6 text-muted transition-colors hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span className="flex h-12 w-12 items-center justify-center rounded-card border border-border bg-surface text-accent">
           <Upload size={19} strokeWidth={1.7} aria-hidden="true" />

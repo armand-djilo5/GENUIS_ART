@@ -110,8 +110,8 @@ export function SelfieCapture({ onCapture, busy, errorMessage }: SelfieCapturePr
           : "Trois prises prêtes. Vous pouvez retrouver vos photos.";
 
   return (
-    <div className="w-full max-w-lg">
-      <div className="relative aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-card border border-border bg-ink">
+    <div className="appear mt-4 flex w-full max-w-[420px] flex-col items-center text-center">
+      <div className="relative aspect-[4/5] w-full max-w-[420px] overflow-hidden rounded-[28px] bg-night shadow-xl">
         <video
           ref={videoRef}
           autoPlay

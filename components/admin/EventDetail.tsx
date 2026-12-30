@@ -129,13 +129,13 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
       <div className="mb-8 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
         <div className="pt-1">
           <p className="mb-2 text-[14px] leading-5 text-muted">Événement</p>
-          <h1 className="font-sans text-[28px] font-semibold leading-10">
+          <h1 className="display text-[34px] leading-tight sm:text-[46px]">
             {event.name}
           </h1>
           <p className="mt-2 text-[14px] leading-5 text-muted">/e/{event.slug}</p>
         </div>
 
-        <aside className="surface-card flex w-full max-w-[264px] flex-col items-center p-4">
+        <aside className="surface-card flex w-full max-w-[288px] flex-col items-center self-center p-5 md:self-start">
           <Image
             src={`/api/admin/events/${eventSlug}/qrcode`}
             alt={`QR code pour ${event.name}`}
@@ -172,7 +172,7 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
       </div>
 
       <section className="mb-8">
-        <h2 className="mb-4 font-sans text-[20px] font-semibold leading-7">
+        <h2 className="mb-4 display text-[24px] leading-8">
           Activité des invités
         </h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -190,7 +190,7 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
       </section>
 
       <section className="mb-8">
-        <h2 className="mb-4 font-sans text-[20px] font-semibold leading-7">
+        <h2 className="mb-4 display text-[24px] leading-8">
           Ajouter des photos
         </h2>
         <UploadZone eventSlug={eventSlug} onUploaded={loadAll} />
@@ -198,7 +198,7 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
 
       <section>
         <div className="mb-4 flex items-end justify-between gap-4">
-          <h2 className="font-sans text-[20px] font-semibold leading-7">Photos</h2>
+          <h2 className="display text-[24px] leading-8">Photos</h2>
           <p className="text-[14px] leading-5 text-muted">
             {stats.photoCount} au total
           </p>
@@ -213,7 +213,7 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
         />
       </section>
 
-      <section className="mt-12 rounded-card border border-error/30 bg-error/5 p-4 sm:p-6">
+      <section className="mt-12 rounded-2xl border border-error/30 bg-error/5 p-4 sm:p-6">
         <h2 className="font-sans text-[18px] font-semibold leading-7 text-error">
           Zone de danger
         </h2>
@@ -282,8 +282,8 @@ export function EventDetail({ eventSlug }: { eventSlug: string }) {
 
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="surface-card px-4 py-3">
-      <p className="font-sans text-[28px] font-semibold leading-10 text-accent">{value}</p>
+    <div className="surface-card px-5 py-4">
+      <p className="display text-[34px] leading-10 text-accent">{value}</p>
       <p className="mt-2 text-[14px] leading-5 text-muted">{label}</p>
     </div>
   );
