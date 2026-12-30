@@ -14,9 +14,9 @@ export function storagePaths(eventId: string, photoId: string) {
     thumb: `thumb/${eventId}/${photoId}.webp`,
     // Variante filigranée, générée paresseusement au premier téléchargement
     // (voir app/api/events/[slug]/photos/[photoId]/download) puis réutilisée.
-    // "-v3" : à changer quand le filigrane change, pour ne pas resservir
+    // "-v4" : à changer quand le filigrane change, pour ne pas resservir
     // les anciennes versions en cache.
-    download: `download/${eventId}/${photoId}-v3.jpg`,
+    download: `download/${eventId}/${photoId}-v4.jpg`,
   };
 }
 

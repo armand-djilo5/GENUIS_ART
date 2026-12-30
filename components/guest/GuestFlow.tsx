@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SelfieCapture } from "./SelfieCapture";
 import { PhotoResults } from "./PhotoResults";
+import { ContactButton, ContactCard } from "./ContactCard";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getStoredGuestToken, storeGuestToken, clearStoredGuestToken } from "@/lib/guest-token-client";
 import type { GuestPhotoResult } from "@/lib/guests";
@@ -138,6 +139,7 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
 
   return (
     <div className="min-h-screen bg-guest-bg text-ink">
+      {step !== "capture" && <ContactButton raised={step === "results"} />}
       <div className="topbar">
         <div className="mx-auto flex max-w-6xl justify-center px-5 py-3">
           <BrandLogo />
@@ -169,7 +171,7 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pb-14 pt-4">
+      <main className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pb-24 pt-4">
         {step === "processing" && (
           <section className="surface-card appear mt-4 w-full max-w-2xl p-6 text-center sm:p-10">
             <p className="mb-3 text-[14px] font-medium leading-5 text-brand">Préparation de la galerie</p>
@@ -245,6 +247,11 @@ export function GuestFlow({ eventSlug }: { eventSlug: string }) {
               setStep("capture");
             }}
           />
+        )}
+        {(step === "consent" || step === "processing") && (
+          <div className="mt-8 w-full max-w-2xl">
+            <ContactCard />
+          </div>
         )}
       </main>
     </div>
