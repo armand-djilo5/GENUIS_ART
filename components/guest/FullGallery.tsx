@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { fetchAndSave, fetchAndShare } from "@/lib/save-to-device";
 import { BrandLogo } from "@/components/BrandLogo";
-import { ContactCard } from "./ContactCard";
+import { ContactButton, ContactCard } from "./ContactCard";
 import { PhotoMosaic } from "@/components/ui/PhotoMosaic";
 
 interface GalleryPhoto {
@@ -76,7 +76,8 @@ export function FullGallery({ eventSlug, eventName }: FullGalleryProps) {
   }
 
   return (
-    <main className="min-h-screen bg-guest-bg text-ink">
+    <main className="min-h-screen bg-guest-bg pb-16 text-ink">
+      <ContactButton />
       <div className="topbar">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <BrandLogo />

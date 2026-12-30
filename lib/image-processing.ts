@@ -142,7 +142,7 @@ function getWatermarkLogoPng(variant: WatermarkVariant): Promise<Buffer> {
 /**
  * Applique le filigrane GeniusArt en bas à droite : le logo nu (fond
  * transparent), sans pastille, à une taille discrète proportionnelle à
- * l'image (18% de la largeur). Utilisé
+ * l'image (15% de la largeur). Utilisé
  * uniquement sur la variante téléchargée (voir lib/storage.ts :
  * storagePaths().download), jamais sur l'aperçu/la vignette affichés dans
  * l'app.
@@ -156,11 +156,11 @@ export async function applyWatermark(original: Buffer): Promise<Buffer> {
   const imageHeight = (swapped ? metadata.width : metadata.height) ?? 1200;
 
   const basePng = await getWatermarkLogoPng("color");
-  // Le logo lui-même doit faire 18 % de la largeur : on compense la marge
+  // Le logo lui-même doit faire 15 % de la largeur : on compense la marge
   // transparente ajoutée autour de lui pour l'ombre.
   const canvasWidth = (await sharp(basePng).metadata()).width ?? WATERMARK_LOGO_REFERENCE_WIDTH;
   const logoTargetWidth = Math.round(
-    (imageWidth * 0.18 * canvasWidth) / WATERMARK_LOGO_REFERENCE_WIDTH
+    (imageWidth * 0.15 * canvasWidth) / WATERMARK_LOGO_REFERENCE_WIDTH
   );
   const logoBuffer = await sharp(basePng).resize({ width: logoTargetWidth }).toBuffer();
   const logoMeta = await sharp(logoBuffer).metadata();

@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail } from "lucide-react";
+import { Mail, MessageCircle, Phone, X } from "lucide-react";
 
 /**
  * Icône WhatsApp (silhouette combiné-dans-bulle, reconnaissable) : lucide-react
@@ -34,48 +34,109 @@ function toWhatsAppHref(rawPhone: string): string | null {
   return `https://wa.me/${digits}`;
 }
 
+const CONTACT_TITLE = "Un événement à immortaliser ?";
+const CONTACT_TEXT = "Contactez GeniusArt pour vos photos et vos créations graphiques.";
+
+function getContacts() {
+  const digits = CONTACT_PHONE.replace(/[^\d]/g, "");
+  return {
+    whatsAppHref: toWhatsAppHref(CONTACT_PHONE),
+    phoneHref: digits ? `tel:+${digits}` : null,
+    emailHref: CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : null,
+  };
+}
+
+function ContactLinks() {
+  const { whatsAppHref, phoneHref, emailHref } = getContacts();
+  return (
+    <div className="mt-4 flex flex-wrap justify-center gap-3">
+      {whatsAppHref && (
+        <a
+          href={whatsAppHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#25D366] px-6 py-2 text-[15px] font-semibold leading-5 text-white transition-opacity hover:opacity-90"
+        >
+          <WhatsAppIcon size={18} />
+          WhatsApp
+        </a>
+      )}
+      {phoneHref && (
+        <a href={phoneHref} className="button-secondary !border-white !bg-white">
+          <Phone size={16} aria-hidden="true" />
+          Appeler
+        </a>
+      )}
+      {emailHref && (
+        <a href={emailHref} className="button-secondary !border-white !bg-white">
+          <Mail size={16} aria-hidden="true" />
+          E-mail
+        </a>
+      )}
+    </div>
+  );
+}
+
 /**
- * Carte "contacter le photographe", affichée aux invités après la
- * récupération de leurs photos : certains peuvent vouloir proposer une
- * collaboration. Ne s'affiche que si au moins une coordonnée est
- * configurée ; invisible sinon (pas de carte vide en prod).
+ * Carte "contacter le photographe". Ne s'affiche que si au moins une
+ * coordonnée est configurée ; invisible sinon (pas de carte vide en prod).
  */
 export function ContactCard() {
-  const whatsAppHref = toWhatsAppHref(CONTACT_PHONE);
-  const hasEmail = CONTACT_EMAIL.length > 0;
-
-  if (!whatsAppHref && !hasEmail) return null;
+  const { whatsAppHref, emailHref } = getContacts();
+  if (!whatsAppHref && !emailHref) return null;
 
   return (
-    <section className="surface-card mb-4 p-6 text-center" aria-labelledby="contact-photographer-title">
-      <h2
-        id="contact-photographer-title"
-        className="font-sans text-[16px] font-semibold leading-6"
-      >
-        Envie de collaborer avec le photographe ?
+    <section
+      className="mb-4 w-full rounded-2xl bg-night p-6 text-center text-white sm:p-8"
+      aria-labelledby="contact-photographer-title"
+    >
+      <h2 id="contact-photographer-title" className="display text-[24px] leading-8">
+        {CONTACT_TITLE}
       </h2>
-      <p className="mt-1 text-[14px] leading-5 text-muted">
-        N&apos;hésitez pas à le contacter directement pour toute question ou proposition.
-      </p>
-      <div className="mt-4 flex flex-wrap justify-center gap-3">
-        {whatsAppHref && (
-          <a
-            href={whatsAppHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[#25D366] min-h-12 px-6 py-2 text-[14px] font-semibold leading-5 text-white transition-opacity hover:opacity-90"
-          >
-            <WhatsAppIcon size={16} />
-            WhatsApp
-          </a>
-        )}
-        {hasEmail && (
-          <a href={`mailto:${CONTACT_EMAIL}`} className="button-secondary inline-flex items-center gap-2">
-            <Mail size={16} aria-hidden="true" />
-            Email
-          </a>
-        )}
-      </div>
+      <p className="mt-2 text-[15px] leading-6 text-white/80">{CONTACT_TEXT}</p>
+      <ContactLinks />
     </section>
+  );
+}
+
+/**
+ * Bouton "Contacter" toujours visible ; il ouvre les mêmes coordonnées.
+ * `raised` le remonte au-dessus de la barre "Tout enregistrer".
+ */
+export function ContactButton({ raised = false }: { raised?: boolean }) {
+  const { whatsAppHref, emailHref } = getContacts();
+  if (!whatsAppHref && !emailHref) return null;
+
+  const position = raised ? "bottom-24" : "bottom-4";
+
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget="contact-panel"
+        className={`button-primary fixed right-4 z-20 shadow-lg ${position}`}
+      >
+        <MessageCircle size={18} aria-hidden="true" />
+        Contacter
+      </button>
+      <div
+        id="contact-panel"
+        popover="auto"
+        className="m-auto w-[min(92vw,26rem)] rounded-2xl bg-night p-6 text-center text-white shadow-2xl backdrop:bg-black/50"
+      >
+        <button
+          type="button"
+          popoverTarget="contact-panel"
+          popoverTargetAction="hide"
+          className="lightbox__button ml-auto flex"
+          aria-label="Fermer"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+        <p className="display mt-2 text-[24px] leading-8">{CONTACT_TITLE}</p>
+        <p className="mt-2 text-[15px] leading-6 text-white/80">{CONTACT_TEXT}</p>
+        <ContactLinks />
+      </div>
+    </>
   );
 }
