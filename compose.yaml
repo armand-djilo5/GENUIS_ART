@@ -1,0 +1,33 @@
+# Production :     docker compose --env-file .env.local up --build app
+# Développement :  docker compose --env-file .env.local up --build dev
+services:
+  app:
+    build:
+      context: .
+      target: production
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_ADMIN_CONTACT_PHONE: ${NEXT_PUBLIC_ADMIN_CONTACT_PHONE:-}
+        NEXT_PUBLIC_ADMIN_CONTACT_EMAIL: ${NEXT_PUBLIC_ADMIN_CONTACT_EMAIL:-}
+    env_file: .env.local
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  dev:
+    profiles: [dev]
+    build:
+      context: .
+      target: dev
+    env_file: .env.local
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - dev_node_modules:/app/node_modules
+      - dev_next:/app/.next
+
+volumes:
+  dev_node_modules:
+  dev_next:

@@ -144,6 +144,29 @@ fois par jour :
   sur Vercel ; pour un VPS/Docker, voir la
   [doc du package `canvas`](https://github.com/Automattic/node-canvas#compiling).
 
+## Lancer avec Docker
+
+Prérequis : Docker (avec Compose) et un fichier `.env.local` rempli. La base,
+les photos et la reconnaissance restent sur Supabase, R2 et AWS.
+
+```bash
+# Comme en ligne
+docker compose --env-file .env.local up --build app
+
+# Développement (modifications visibles en direct)
+docker compose --env-file .env.local up --build dev
+
+# Commandes du projet
+docker compose --env-file .env.local run --rm --build dev npm run create-admin -- email 'mot-de-passe'
+```
+
+Ouvrez http://localhost:3000. Arrêt : `docker compose --env-file .env.local down`.
+Après un changement de dépendances en mode développement, ajoutez `-V` à `up`.
+
+Pour Partager et Télécharger en local, ajoutez `http://localhost:3000` aux
+origines CORS du bucket R2. Attention : cette installation utilise les vraies
+données ; supprimer un événement en local le supprime aussi en ligne.
+
 ## Points volontairement hors périmètre (MVP)
 
 - **Traitement synchrone** : chaque photo est analysée au moment de l'import
